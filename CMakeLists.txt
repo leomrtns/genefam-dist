@@ -28,6 +28,8 @@ Python3_add_library(_treesignalc MODULE WITH_SOABI
   lib/prob_distribution.c
   lib/empirical_frequency.c
   lib/genefam_dist.c)
+# The legacy C ABI uses its own bool typedef, which is a keyword in C23.
+set_target_properties(_treesignalc PROPERTIES C_STANDARD 17 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF)
 target_compile_definitions(_treesignalc PRIVATE _GNU_SOURCE=1)
 target_include_directories(_treesignalc PRIVATE lib)
 target_link_libraries(_treesignalc PRIVATE curupixa::gene_species)
