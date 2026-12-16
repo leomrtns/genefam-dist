@@ -25,15 +25,27 @@ The [historical manuscript and its source files](docs/ms001/README.md) are in `d
 
 ### Python package
 
-The Python extension uses an installed Curupixá when CMake finds the required comparison APIs. Otherwise CMake fetches and links the current [Curupixá `main`](https://github.com/leomrtns/curupixa/tree/main) statically. Building from source requires Python 3.11 or later, a C17 compiler, and Python development headers. Pip provisions CMake in its isolated build environment. Git and network access to GitHub are needed for the source fetch.
+Building the Python extension requires Python 3.11 or later, a C17 compiler, and Python development headers. Pip provisions CMake in its isolated build environment.
 
-Install from the repository root.
+By default, CMake uses `FetchContent` to retrieve the current [Curupixá `main`](https://github.com/leomrtns/curupixa/tree/main) and links the required `gene_species` component statically. This mode requires Git and network access to GitHub. Install from the repository root.
 
 ```console
 python -m pip install .
 ```
 
-For an offline build, install a compatible Curupixá and the Python build dependencies beforehand, then use `python -m pip install --no-build-isolation .`. Set `CMAKE_PREFIX_PATH` to the Curupixá prefix when it lives outside CMake's default search paths.
+For local development, point `FETCHCONTENT_SOURCE_DIR_CURUPIXA` at a compatible Curupixá checkout. CMake builds it in the build directory, so several projects can share the same source checkout.
+
+```sh
+CMAKE_ARGS='-DFETCHCONTENT_SOURCE_DIR_CURUPIXA=/path/to/curupixa' python -m pip install .
+```
+
+To use an installed Curupixá, enable `CURUPIXA_USE_SYSTEM` and let CMake discover its `gene_species` component. Add its install prefix to `CMAKE_PREFIX_PATH` if needed. A shared installation must also remain available when Python loads the extension.
+
+```sh
+CMAKE_ARGS='-DCURUPIXA_USE_SYSTEM=ON -DCMAKE_PREFIX_PATH=/path/to/curupixa-install' python -m pip install .
+```
+
+For direct CMake builds, pass the same `-D` options to `cmake -S . -B build`. If a parent project already provides `curupixa::gene_species`, genefam-dist uses that target. Start with a fresh build directory when switching modes. To build offline with either a local checkout or an installation, install the Python build dependencies beforehand and add `--no-build-isolation` to the pip command.
 
 The reusable native API does not require DendroPy or NumPy:
 

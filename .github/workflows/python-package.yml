@@ -15,13 +15,23 @@ jobs:
         include:
           - os: ubuntu-latest
             python-version: "3.11"
+            curupixa: fetch
           - os: ubuntu-latest
             python-version: "3.13"
+            curupixa: fetch
           # The hosted ARM64 queue repeatedly failed to assign a runner.
           - os: macos-26-intel
             python-version: "3.11"
+            curupixa: fetch
           - os: macos-26-intel
             python-version: "3.13"
+            curupixa: fetch
+          - os: ubuntu-latest
+            python-version: "3.11"
+            curupixa: local
+          - os: ubuntu-latest
+            python-version: "3.11"
+            curupixa: system
     runs-on: ${{ matrix.os }}
     steps:
       - name: Check out repository
@@ -32,7 +42,30 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Upgrade pip
         run: python -m pip install --upgrade pip
+      - name: Check out Curupixa
+        if: matrix.curupixa != 'fetch'
+        run: git clone --branch main --depth 1 https://github.com/leomrtns/curupixa.git "$RUNNER_TEMP/curupixa"
+      - name: Select local Curupixa source
+        if: matrix.curupixa == 'local'
+        run: echo "CMAKE_ARGS=\"-DFETCHCONTENT_SOURCE_DIR_CURUPIXA=$RUNNER_TEMP/curupixa\" -DFETCHCONTENT_FULLY_DISCONNECTED=ON" >> "$GITHUB_ENV"
+      - name: Install shared Curupixa library
+        if: matrix.curupixa == 'system'
+        run: |
+          cmake -S "$RUNNER_TEMP/curupixa" -B "$RUNNER_TEMP/curupixa-build" \
+            -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/curupixa-install" \
+            -DBUILD_SHARED_LIBS=ON -DCURUPIXA_BUILD_TESTS=OFF -DCURUPIXA_BUILD_INFERENCE=OFF
+          cmake --build "$RUNNER_TEMP/curupixa-build" --parallel 2
+          cmake --install "$RUNNER_TEMP/curupixa-build"
+          echo "CMAKE_ARGS=-DCURUPIXA_USE_SYSTEM=ON \"-DCMAKE_PREFIX_PATH=$RUNNER_TEMP/curupixa-install\"" >> "$GITHUB_ENV"
       - name: Install package and test dependencies
         run: python -m pip install '.[test]'
       - name: Run tests
-        run: python -m pytest
+        run: |
+          python -m pytest
+          python - <<'PY'
+          from pathlib import Path
+          import treesignal
+
+          notices = Path(treesignal.__file__).parent / "licenses" / "curupixa"
+          assert (notices / "LICENSE").is_file()
+          PY

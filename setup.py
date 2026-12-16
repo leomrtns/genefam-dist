@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import shlex
 import subprocess
 import sys
 
@@ -19,6 +20,7 @@ class CMakeBuild(build_ext):
         config = "Debug" if self.debug else "Release"
         subprocess.run(
             ["cmake", "-S", str(SOURCE), "-B", str(build),
+             *shlex.split(os.environ.get("CMAKE_ARGS", "")),
              f"-DCMAKE_BUILD_TYPE={config}", f"-DPython3_EXECUTABLE={sys.executable}",
              f"-DGENEFAM_PYTHON_OUTPUT_DIR={output.parent}",
              f"-DGENEFAM_PYTHON_SUFFIX={output.name.removeprefix('_treesignalc')}"],
