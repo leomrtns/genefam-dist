@@ -1,0 +1,16 @@
+family	warning
+HOG_F0981996	WARNING: Some pairwise ML distances are too long (saturated)
+HOG_F0982176	WARNING: States(s) W rarely appear in alignment and may cause numerical problems
+HOG_F0983859	WARNING: States(s) C rarely appear in alignment and may cause numerical problems
+HOG_F1038453	WARNING: States(s) C, W rarely appear in alignment and may cause numerical problems
+HOG_F1038667	WARNING: States(s) C rarely appear in alignment and may cause numerical problems
+HOG_F1039170	WARNING: States(s) W rarely appear in alignment and may cause numerical problems
+HOG_F1039181	WARNING: States(s) C, W rarely appear in alignment and may cause numerical problems
+HOG_F1039211	WARNING: Some pairwise ML distances are too long (saturated)
+HOG_F1042404	WARNING: States(s) C rarely appear in alignment and may cause numerical problems
+HOG_F1074942	WARNING: States(s) C rarely appear in alignment and may cause numerical problems
+HOG_F1075062	WARNING: States(s) W rarely appear in alignment and may cause numerical problems
+HOG_F1080775	WARNING: States(s) C, W rarely appear in alignment and may cause numerical problems
+HOG_F1080903	WARNING: States(s) C rarely appear in alignment and may cause numerical problems
+HOG_F1080913	WARNING: States(s) C rarely appear in alignment and may cause numerical problems
+HOG_F1083877	WARNING: States(s) W rarely appear in alignment and may cause numerical problems

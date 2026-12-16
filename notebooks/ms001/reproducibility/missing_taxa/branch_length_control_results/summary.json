@@ -1,0 +1,8 @@
+{
+  "seed": 61251,
+  "genes_per_profile": 20,
+  "all_topology_scores_zero": true,
+  "patristic_strict_nearest_profile_accuracy": 1.0,
+  "wrf_strict_nearest_profile_accuracy": 1.0,
+  "kf_strict_nearest_profile_accuracy": 1.0
+}

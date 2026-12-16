@@ -1,0 +1,48 @@
+{
+  "output": "results",
+  "seed": 61251,
+  "batches": 3,
+  "genes_per_history": 18,
+  "mask_replicates": 12,
+  "branch_scale": 0.8,
+  "minimum_taxa": [
+    4,
+    6,
+    8
+  ],
+  "retained_taxa": [
+    24,
+    18,
+    12,
+    8,
+    6
+  ],
+  "species": [
+    "SP001",
+    "SP002",
+    "SP003",
+    "SP004",
+    "SP005",
+    "SP006",
+    "SP007",
+    "SP008",
+    "SP009",
+    "SP010",
+    "SP011",
+    "SP012",
+    "SP013",
+    "SP014",
+    "SP015",
+    "SP016",
+    "SP017",
+    "SP018",
+    "SP019",
+    "SP020",
+    "SP021",
+    "SP022",
+    "SP023",
+    "SP024"
+  ],
+  "python": "3.12.14",
+  "treesignal_commit": "fb07e72c397f313ef1ddbf93375fe211b539da94"
+}

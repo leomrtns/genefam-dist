@@ -1,0 +1,124 @@
+{
+  "software": {
+    "dendropy": "5.1.3",
+    "treesignal": "1.0.0"
+  },
+  "seed": 61251,
+  "permutation_seed": 61252,
+  "training_families": 30,
+  "test_families": 24,
+  "test_single_copy_families": 12,
+  "test_multicopy_families": 12,
+  "species": 16,
+  "species_pairs": 120,
+  "coverage": {
+    "species_observed_per_test_family": {
+      "min": 8,
+      "median": 16.0,
+      "max": 16
+    },
+    "shared_species_per_test_family_pair": {
+      "min": 0,
+      "median": 15.0,
+      "max": 16
+    },
+    "test_family_pairs": 276,
+    "pairs_sharing_fewer_than_five_species": 4,
+    "fraction_sharing_fewer_than_five_species": 0.014492753623188406
+  },
+  "reference_candidates_per_panel": 3,
+  "inferred_distinct_unrooted_topologies": 3,
+  "reference_details": [
+    {
+      "reference": 1,
+      "bootstrap_attempts": 1,
+      "unique_sampled_families": 18,
+      "minimum_pair_draws": 21,
+      "maximum_pair_draws": 30,
+      "negative_edges_clipped": 6
+    },
+    {
+      "reference": 2,
+      "bootstrap_attempts": 1,
+      "unique_sampled_families": 22,
+      "minimum_pair_draws": 25,
+      "maximum_pair_draws": 30,
+      "negative_edges_clipped": 5
+    },
+    {
+      "reference": 3,
+      "bootstrap_attempts": 1,
+      "unique_sampled_families": 19,
+      "minimum_pair_draws": 24,
+      "maximum_pair_draws": 30,
+      "negative_edges_clipped": 2
+    }
+  ],
+  "metrics": {
+    "kf": {
+      "single_copy": {
+        "families": 12,
+        "median_best_inferred": 0.15515157130291765,
+        "median_best_permuted": 0.5930999874529339,
+        "median_paired_difference_permuted_minus_inferred": 0.43772327252619614,
+        "families_inferred_closer": 12,
+        "families_tied": 0,
+        "families_permuted_closer": 0
+      }
+    },
+    "patristic": {
+      "all": {
+        "families": 24,
+        "median_best_inferred": 0.17890632292583866,
+        "median_best_permuted": 0.9662026695375596,
+        "median_paired_difference_permuted_minus_inferred": 0.8054044945254062,
+        "families_inferred_closer": 24,
+        "families_tied": 0,
+        "families_permuted_closer": 0
+      },
+      "multicopy": {
+        "families": 12,
+        "median_best_inferred": 0.185122408416592,
+        "median_best_permuted": 0.974667175346432,
+        "median_paired_difference_permuted_minus_inferred": 0.8311855892456533,
+        "families_inferred_closer": 12,
+        "families_tied": 0,
+        "families_permuted_closer": 0
+      },
+      "single_copy": {
+        "families": 12,
+        "median_best_inferred": 0.17039451465179298,
+        "median_best_permuted": 0.9530462326284304,
+        "median_paired_difference_permuted_minus_inferred": 0.7826236384580716,
+        "families_inferred_closer": 12,
+        "families_tied": 0,
+        "families_permuted_closer": 0
+      }
+    },
+    "wrf": {
+      "single_copy": {
+        "families": 12,
+        "median_best_inferred": 0.37420246738489127,
+        "median_best_permuted": 1.7590074904020447,
+        "median_paired_difference_permuted_minus_inferred": 1.3657204971865862,
+        "families_inferred_closer": 12,
+        "families_tied": 0,
+        "families_permuted_closer": 0
+      }
+    }
+  },
+  "method": {
+    "inferred": "Bootstrap training families with replacement, mean-normalize each projected species distance matrix, average observed pairs, and infer neighbour-joining references.",
+    "permuted": "Apply one seeded nonidentity species-label permutation to each inferred reference, preserving its unlabelled topology and edge lengths.",
+    "patristic": "RMS difference on observed species pairs after independently dividing each distance vector by its mean. Use minimum cross-copy paths.",
+    "wrf_and_kf": "L1 and L2 split-length differences on the shared leaves after independently dividing each induced tree's split lengths by their sum.",
+    "comparison": "Compare each held-out family's minimum normalized distance across each three-reference panel."
+  },
+  "caveats": [
+    "Projected cross-copy minima and pooled pair distances need not form a tree metric. Negative neighbour-joining limbs are clipped to zero and counted per reference.",
+    "Bootstrap draws with unsupported pairs are rejected without distance imputation. Training families with incomplete coverage contribute only their observed pairs.",
+    "Multicopy families contribute patristic scores only. Shared species sets vary across families.",
+    "The paired summaries are descriptive for this panel, split and seed. The controls test species labelling and do not isolate branch lengths from topology.",
+    "Training-derived reference lengths are dimensionless. Normalized metrics measure shape and do not estimate absolute substitution rates."
+  ]
+}
