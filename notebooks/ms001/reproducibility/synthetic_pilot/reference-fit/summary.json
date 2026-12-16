@@ -1,0 +1,16 @@
+{
+  "patristic": {
+    "distinct_unrooted_topologies": 2,
+    "rf_distances_to_generating_tree": [
+      0.0,
+      0.7777777777777778
+    ],
+    "n_heldout_loci": 6,
+    "median_heldout_locus_rf_to_closest_reference": 0.1111111111111111,
+    "equal_size_decoys_median_heldout_locus_rf_to_closest_reference_min_median_max": [
+      0.6666666666666666,
+      0.8888888888888888,
+      1.0
+    ]
+  }
+}

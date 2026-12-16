@@ -1,0 +1,60 @@
+{
+  "archive": "lactobacillales_structalign_only.txz",
+  "seed": 2026,
+  "guide_trees": 1305,
+  "species_codes": 144,
+  "trees_with_any_nonstem_edge_lengths": 0,
+  "trees_with_multiple_copies_per_species_code": 808,
+  "labels_outside_oma_pattern": 0,
+  "fixed_panel_species": [
+    "ENTI1",
+    "STREJ",
+    "STRG2",
+    "STRG3",
+    "STRGZ",
+    "STRM6",
+    "STRPI",
+    "STRPJ",
+    "STRPS",
+    "STRS4",
+    "STRSE",
+    "STRSX"
+  ],
+  "reference_families": 12,
+  "held_out_families": 427,
+  "held_out_closer_to_empirical_by_mean_rf": 421,
+  "panels": {
+    "empirical": {
+      "mean_raw_scores": {
+        "duplication": 5.233216237314598,
+        "loss": 25.32455113192818,
+        "deep_coalescence": 14.858118657298984,
+        "rf": 14.349336455893832,
+        "hdist": 20.005074160811866,
+        "spr": 5.48224043715847
+      },
+      "distinct_held_out_spectra": 427,
+      "varied_columns": 72,
+      "first_two_pc_variance_fractions": [
+        0.32024190565835947,
+        0.11921095122390798
+      ]
+    },
+    "label_permuted": {
+      "mean_raw_scores": {
+        "duplication": 6.31128024980484,
+        "loss": 35.04410616705699,
+        "deep_coalescence": 22.421545667447308,
+        "rf": 17.837626854020296,
+        "hdist": 29.392661982825917,
+        "spr": 7.045081967213115
+      },
+      "distinct_held_out_spectra": 427,
+      "varied_columns": 72,
+      "first_two_pc_variance_fractions": [
+        0.15558748324910412,
+        0.10406445475350953
+      ]
+    }
+  }
+}

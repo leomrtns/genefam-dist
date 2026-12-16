@@ -1,0 +1,26 @@
+{
+  "n_genes": 8,
+  "n_references": 2,
+  "n_families_with_multiple_copies_or_samples_per_species": 7,
+  "events_in_locus_mappings": {
+    "Leaf": 72,
+    "Loss": 29,
+    "Sp": 72,
+    "Transf": 27,
+    "RTransf": 27,
+    "Dup": 19
+  },
+  "all_distances_finite": true,
+  "excluded_under_four_species": [
+    {
+      "replicate": "1",
+      "family": "g_trees5.trees",
+      "species_count": 2
+    },
+    {
+      "replicate": "2",
+      "family": "g_trees2.trees",
+      "species_count": 2
+    }
+  ]
+}

@@ -1,0 +1,624 @@
+  Welcome to gf_find_best_trees -- Estimation of locally and globally good species trees from multi-labelled gene families
+
+There is no guarantee that any optima are found since it just creates better-than-random species trees based on a set of distances,
+to be used as reference trees by the treesignal python module (although it provides good starting points for other analyses).
+	 the resulting files are 'patristic.tre' with patristic distance-based species trees and 'best_trees.tre' for distance-minimising trees.
+
+Step 1: For each valid gene family, calculate its patristic distances which will be pooled into
+        species-level distance matrices, that will be used with bioNJ and UPGMA to generate species trees.
+        This follows the GLASS, SD, and other related algorithms, using mean or min branch lengths
+        within and across gene families.
+
+ - Using 14 valid gene family tree files from the input set of 14 files (0 were too small or had less than 4 distinct species)
+ - Creating 1 distance matrices with each gene family participating in 1 random ones
+
+timing: 0.00199900 secs
+
+Step 2: Using trees from Step 1 as starting trees, sample subsets of valid gene families and try to
+        (1) decrease overall sums of distances from all gene families ('global') --  or
+        (2) maximise number of gene families with at least one optimal distance ('local').
+
+ - Generate 200 samples of 10 gene families each, saving the best 2 at the end of each sample
+ - For each sample, store the best 128 trees, randomising each 4 times over (2 x 16) iterations
+
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.922   1.922   1.922   1.922   1.922   1.922   1.922   1.922   1.922   1.922   1.922   1.922   1.922   1.922   1.922   1.922
+partial timing: 1.78700800 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.509   2.509   2.509   2.509   2.509   2.509   2.509   2.509   2.509   2.509   2.509   2.509   2.509   2.509   2.509   2.509
+partial timing: 1.08586400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.787   1.787   1.787   1.787   1.787   1.787   1.787   1.787   1.787   1.787   1.787   1.787   1.787   1.787   1.787   1.787
+partial timing: 0.69717000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.567   2.567   2.567   2.567   2.567   2.567   2.567   2.567   2.567   2.567   2.567   2.567   2.567   2.567   2.567   2.567
+partial timing: 0.77771300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.884   3.884   3.884   3.884   3.884   3.884   3.884   3.884   3.884   3.884   3.884   3.884   3.884   3.884   3.884   3.884
+partial timing: 0.83566100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.670   2.670   2.670   2.670   2.670   2.670   2.670   2.670   2.670   2.670   2.670   2.670   2.670   2.670   2.670   2.670
+partial timing: 0.81131500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.162   3.162   3.162   3.162   3.162   3.162   3.162   3.162   3.162   3.162   3.162   3.162   3.162   3.162   3.162   3.162
+partial timing: 0.83762400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836
+partial timing: 0.83013900 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.078   3.078   3.078   3.078   3.078   3.078   3.078   3.078   3.078   3.078   3.078   3.078   3.078   3.078   3.078   3.078
+partial timing: 0.74552100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822
+partial timing: 0.83503000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.683   3.683   3.683   3.683   3.683   3.683   3.683   3.683   3.683   3.683   3.683   3.683   3.683   3.683   3.683   3.683
+partial timing: 0.80354100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.949   1.949   1.949   1.949   1.949   1.949   1.949   1.949   1.949   1.949   1.949   1.949   1.949   1.949   1.949   1.949
+partial timing: 0.72096600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.144   3.144   3.144   3.144   3.144   3.144   3.144   3.144   3.144   3.144   3.144   3.144   3.144   3.144   3.144   3.144
+partial timing: 0.80949600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.792   1.792   1.792   1.792   1.792   1.792   1.792   1.792   1.792   1.792   1.792   1.792   1.792   1.792   1.792   1.792
+partial timing: 0.74165300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.328   2.328   2.328   2.328   2.328   2.328   2.328   2.328   2.328   2.328   2.328   2.328   2.328   2.328   2.328   2.328
+partial timing: 0.78271800 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.137   1.137   1.137   1.137   1.137   1.137   1.137   1.137   1.137   1.137   1.137   1.137   1.137   1.137   1.137   1.137
+partial timing: 0.72655600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.044   3.044   3.044   3.044   3.044   3.044   3.044   3.044   3.044   3.044   3.044   3.044   3.044   3.044   3.044   3.044
+partial timing: 0.74326300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836
+partial timing: 0.79055500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   0.782   0.782   0.782   0.782   0.782   0.782   0.782   0.782   0.782   0.782   0.782   0.782   0.782   0.782   0.782   0.782
+partial timing: 0.84580200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.377   2.377   2.377   2.377   2.377   2.377   2.377   2.377   2.377   2.377   2.377   2.377   2.377   2.377   2.377   2.377
+partial timing: 1.15272500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.596   2.596   2.596   2.596   2.596   2.596   2.596   2.596   2.596   2.596   2.596   2.596   2.596   2.596   2.596   2.596
+partial timing: 1.51727300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   4.410   4.410   4.410   4.410   4.410   4.410   4.410   4.410   4.410   4.410   4.410   4.410   4.410   4.410   4.410   4.410
+partial timing: 1.03122800 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238
+partial timing: 0.92010400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.580   2.580   2.580   2.580   2.580   2.580   2.580   2.580   2.580   2.580   2.580   2.580   2.580   2.580   2.580   2.580
+partial timing: 0.76210400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.097   3.097   3.097   3.097   3.097   3.097   3.097   3.097   3.097   3.097   3.097   3.097   3.097   3.097   3.097   3.097
+partial timing: 0.83390500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.524   2.524   2.524   2.524   2.524   2.524   2.524   2.524   2.524   2.524   2.524   2.524   2.524   2.524   2.524   2.524
+partial timing: 0.75824900 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175
+partial timing: 0.79298600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.112   3.112   3.112   3.112   3.112   3.112   3.112   3.112   3.112   3.112   3.112   3.112   3.112   3.112   3.112   3.112
+partial timing: 0.79070800 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.648   3.648   3.648   3.648   3.648   3.648   3.648   3.648   3.648   3.648   3.648   3.648   3.648   3.648   3.648   3.648
+partial timing: 0.84245500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.636   3.636   3.636   3.636   3.636   3.636   3.636   3.636   3.636   3.636   3.636   3.636   3.636   3.636   3.636   3.636
+partial timing: 0.90849100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.132   1.132   1.132   1.132   1.132   1.132   1.132   1.132   1.132   1.132   1.132   1.132   1.132   1.132   1.132   1.132
+partial timing: 0.71059000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.378   2.378   2.378   2.378   2.378   2.378   2.378   2.378   2.378   2.378   2.378   2.378   2.378   2.378   2.378   2.378
+partial timing: 0.84184200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.605   2.605   2.605   2.605   2.605   2.605   2.605   2.605   2.605   2.605   2.605   2.605   2.605   2.605   2.605   2.605
+partial timing: 0.80931600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.383   2.383   2.383   2.383   2.383   2.383   2.383   2.383   2.383   2.383   2.383   2.383   2.383   2.383   2.383   2.383
+partial timing: 0.85643200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.150   3.150   3.150   3.150   3.150   3.150   3.150   3.150   3.150   3.150   3.150   3.150   3.150   3.150   3.150   3.150
+partial timing: 0.96727000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   4.422   4.422   4.422   4.422   4.422   4.422   4.422   4.422   4.422   4.422   4.422   4.422   4.422   4.422   4.422   4.422
+partial timing: 0.84904700 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.348   1.348   1.348   1.348   1.348   1.348   1.348   1.348   1.348   1.348   1.348   1.348   1.348   1.348   1.348   1.348
+partial timing: 0.71360000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.638   2.638   2.638   2.638   2.638   2.638   2.638   2.638   2.638   2.638   2.638   2.638   2.638   2.638   2.638   2.638
+partial timing: 0.75771800 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.829   3.829   3.829   3.829   3.829   3.829   3.829   3.829   3.829   3.829   3.829   3.829   3.829   3.829   3.829   3.829
+partial timing: 0.81312700 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.315   1.315   1.315   1.315   1.315   1.315   1.315   1.315   1.315   1.315   1.315   1.315   1.315   1.315   1.315   1.315
+partial timing: 0.73261000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.334   1.334   1.334   1.334   1.334   1.334   1.334   1.334   1.334   1.334   1.334   1.334   1.334   1.334   1.334   1.334
+partial timing: 0.73801200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.559   2.559   2.559   2.559   2.559   2.559   2.559   2.559   2.559   2.559   2.559   2.559   2.559   2.559   2.559   2.559
+partial timing: 0.79962400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.800   3.800   3.800   3.800   3.800   3.800   3.800   3.800   3.800   3.800   3.800   3.800   3.800   3.800   3.800   3.800
+partial timing: 0.81129500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   4.496   4.496   4.496   4.496   4.496   4.496   4.496   4.496   4.496   4.496   4.496   4.496   4.496   4.496   4.496   4.496
+partial timing: 0.82412600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.688   3.688   3.688   3.688   3.688   3.688   3.688   3.688   3.688   3.688   3.688   3.688   3.688   3.688   3.688   3.688
+partial timing: 0.79747400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194
+partial timing: 0.77314400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.074   3.074   3.074   3.074   3.074   3.074   3.074   3.074   3.074   3.074   3.074   3.074   3.074   3.074   3.074   3.074
+partial timing: 0.83171400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.032   3.032   3.032   3.032   3.032   3.032   3.032   3.032   3.032   3.032   3.032   3.032   3.032   3.032   3.032   3.032
+partial timing: 0.80921600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   4.412   4.412   4.412   4.412   4.412   4.412   4.412   4.412   4.412   4.412   4.412   4.412   4.412   4.412   4.412   4.412
+partial timing: 0.87089700 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.869   3.869   3.869   3.869   3.869   3.869   3.869   3.869   3.869   3.869   3.869   3.869   3.869   3.869   3.869   3.869
+partial timing: 0.84979900 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.066   2.066   2.066   2.066   2.066   2.066   2.066   2.066   2.066   2.066   2.066   2.066   2.066   2.066   2.066   2.066
+partial timing: 0.76633700 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.531   2.531   2.531   2.531   2.531   2.531   2.531   2.531   2.531   2.531   2.531   2.531   2.531   2.531   2.531   2.531
+partial timing: 0.80140600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.588   2.588   2.588   2.588   2.588   2.588   2.588   2.588   2.588   2.588   2.588   2.588   2.588   2.588   2.588   2.588
+partial timing: 0.82094300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.825   1.825   1.825   1.825   1.825   1.825   1.825   1.825   1.825   1.825   1.825   1.825   1.825   1.825   1.825   1.825
+partial timing: 0.72905300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.837   1.837   1.837   1.837   1.837   1.837   1.837   1.837   1.837   1.837   1.837   1.837   1.837   1.837   1.837   1.837
+partial timing: 0.75135500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194   3.194
+partial timing: 0.79195800 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.102   3.102   3.102   3.102   3.102   3.102   3.102   3.102   3.102   3.102   3.102   3.102   3.102   3.102   3.102   3.102
+partial timing: 0.84575800 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.231   3.231   3.231   3.231   3.231   3.231   3.231   3.231   3.231   3.231   3.231   3.231   3.231   3.231   3.231   3.231
+partial timing: 0.77325300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.392   2.392   2.392   2.392   2.392   2.392   2.392   2.392   2.392   2.392   2.392   2.392   2.392   2.392   2.392   2.392
+partial timing: 0.73514200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.902   3.902   3.902   3.902   3.902   3.902   3.902   3.902   3.902   3.902   3.902   3.902   3.902   3.902   3.902   3.902
+partial timing: 0.81097500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.870   1.870   1.870   1.870   1.870   1.870   1.870   1.870   1.870   1.870   1.870   1.870   1.870   1.870   1.870   1.870
+partial timing: 0.69972400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.094   3.094   3.094   3.094   3.094   3.094   3.094   3.094   3.094   3.094   3.094   3.094   3.094   3.094   3.094   3.094
+partial timing: 0.76218800 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.452   2.452   2.452   2.452   2.452   2.452   2.452   2.452   2.452   2.452   2.452   2.452   2.452   2.452   2.452   2.452
+partial timing: 0.69620000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.498   2.498   2.498   2.498   2.498   2.498   2.498   2.498   2.498   2.498   2.498   2.498   2.498   2.498   2.498   2.498
+partial timing: 0.74794200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.102   1.102   1.102   1.102   1.102   1.102   1.102   1.102   1.102   1.102   1.102   1.102   1.102   1.102   1.102   1.102
+partial timing: 0.71008300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.988   1.988   1.988   1.988   1.988   1.988   1.988   1.988   1.988   1.988   1.988   1.988   1.988   1.988   1.988   1.988
+partial timing: 0.82008700 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.657   2.657   2.657   2.657   2.657   2.657   2.657   2.657   2.657   2.657   2.657   2.657   2.657   2.657   2.657   2.657
+partial timing: 0.89368500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.133   3.133   3.133   3.133   3.133   3.133   3.133   3.133   3.133   3.133   3.133   3.133   3.133   3.133   3.133   3.133
+partial timing: 0.91810700 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.177   3.177   3.177   3.177   3.177   3.177   3.177   3.177   3.177   3.177   3.177   3.177   3.177   3.177   3.177   3.177
+partial timing: 1.00536500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.107   3.107   3.107   3.107   3.107   3.107   3.107   3.107   3.107   3.107   3.107   3.107   3.107   3.107   3.107   3.107
+partial timing: 0.82466200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.104   3.104   3.104   3.104   3.104   3.104   3.104   3.104   3.104   3.104   3.104   3.104   3.104   3.104   3.104   3.104
+partial timing: 0.85050300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.195   3.195   3.195   3.195   3.195   3.195   3.195   3.195   3.195   3.195   3.195   3.195   3.195   3.195   3.195   3.195
+partial timing: 0.85131000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.786   1.786   1.786   1.786   1.786   1.786   1.786   1.786   1.786   1.786   1.786   1.786   1.786   1.786   1.786   1.786
+partial timing: 0.72168800 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833
+partial timing: 0.85242100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.232   3.232   3.232   3.232   3.232   3.232   3.232   3.232   3.232   3.232   3.232   3.232   3.232   3.232   3.232   3.232
+partial timing: 0.81027900 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.892   1.892   1.892   1.892   1.892   1.892   1.892   1.892   1.892   1.892   1.892   1.892   1.892   1.892   1.892   1.892
+partial timing: 0.74776700 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.063   3.063   3.063   3.063   3.063   3.063   3.063   3.063   3.063   3.063   3.063   3.063   3.063   3.063   3.063   3.063
+partial timing: 0.80014800 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836
+partial timing: 0.84723700 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.597   2.597   2.597   2.597   2.597   2.597   2.597   2.597   2.597   2.597   2.597   2.597   2.597   2.597   2.597   2.597
+partial timing: 0.78334500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273
+partial timing: 0.78586200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.847   1.847   1.847   1.847   1.847   1.847   1.847   1.847   1.847   1.847   1.847   1.847   1.847   1.847   1.847   1.847
+partial timing: 0.70595300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.630   2.630   2.630   2.630   2.630   2.630   2.630   2.630   2.630   2.630   2.630   2.630   2.630   2.630   2.630   2.630
+partial timing: 0.78333700 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.644   2.644   2.644   2.644   2.644   2.644   2.644   2.644   2.644   2.644   2.644   2.644   2.644   2.644   2.644   2.644
+partial timing: 0.76224700 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.424   2.424   2.424   2.424   2.424   2.424   2.424   2.424   2.424   2.424   2.424   2.424   2.424   2.424   2.424   2.424
+partial timing: 0.76996800 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.591   2.591   2.591   2.591   2.591   2.591   2.591   2.591   2.591   2.591   2.591   2.591   2.591   2.591   2.591   2.591
+partial timing: 0.75501100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174
+partial timing: 0.93617200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.221   3.221   3.221   3.221   3.221   3.221   3.221   3.221   3.221   3.221   3.221   3.221   3.221   3.221   3.221   3.221
+partial timing: 0.92882500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.810   1.810   1.810   1.810   1.810   1.810   1.810   1.810   1.810   1.810   1.810   1.810   1.810   1.810   1.810   1.810
+partial timing: 0.71075400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.233   3.233   3.233   3.233   3.233   3.233   3.233   3.233   3.233   3.233   3.233   3.233   3.233   3.233   3.233   3.233
+partial timing: 0.81526500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.845   3.845   3.845   3.845   3.845   3.845   3.845   3.845   3.845   3.845   3.845   3.845   3.845   3.845   3.845   3.845
+partial timing: 0.78917100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.536   2.536   2.536   2.536   2.536   2.536   2.536   2.536   2.536   2.536   2.536   2.536   2.536   2.536   2.536   2.536
+partial timing: 0.73351900 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.757   1.757   1.757   1.757   1.757   1.757   1.757   1.757   1.757   1.757   1.757   1.757   1.757   1.757   1.757   1.757
+partial timing: 0.69839100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.603   3.603   3.603   3.603   3.603   3.603   3.603   3.603   3.603   3.603   3.603   3.603   3.603   3.603   3.603   3.603
+partial timing: 0.77215300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   4.393   4.393   4.393   4.393   4.393   4.393   4.393   4.393   4.393   4.393   4.393   4.393   4.393   4.393   4.393   4.393
+partial timing: 0.83671600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.581   2.581   2.581   2.581   2.581   2.581   2.581   2.581   2.581   2.581   2.581   2.581   2.581   2.581   2.581   2.581
+partial timing: 0.78149700 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362
+partial timing: 0.76869300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175
+partial timing: 0.77645000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.132   3.132   3.132   3.132   3.132   3.132   3.132   3.132   3.132   3.132   3.132   3.132   3.132   3.132   3.132   3.132
+partial timing: 0.79466400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.157   3.157   3.157   3.157   3.157   3.157   3.157   3.157   3.157   3.157   3.157   3.157   3.157   3.157   3.157   3.157
+partial timing: 0.77987600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   4.448   4.448   4.448   4.448   4.448   4.448   4.448   4.448   4.448   4.448   4.448   4.448   4.448   4.448   4.448   4.448
+partial timing: 0.82961700 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826
+partial timing: 0.81940300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.792   3.792   3.792   3.792   3.792   3.792   3.792   3.792   3.792   3.792   3.792   3.792   3.792   3.792   3.792   3.792
+partial timing: 0.80284300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.134   1.134   1.134   1.134   1.134   1.134   1.134   1.134   1.134   1.134   1.134   1.134   1.134   1.134   1.134   1.134
+partial timing: 0.72105100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.857   3.857   3.857   3.857   3.857   3.857   3.857   3.857   3.857   3.857   3.857   3.857   3.857   3.857   3.857   3.857
+partial timing: 0.82494200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.601   3.601   3.601   3.601   3.601   3.601   3.601   3.601   3.601   3.601   3.601   3.601   3.601   3.601   3.601   3.601
+partial timing: 0.90508200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.086   3.086   3.086   3.086   3.086   3.086   3.086   3.086   3.086   3.086   3.086   3.086   3.086   3.086   3.086   3.086
+partial timing: 0.77366800 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.040   3.040   3.040   3.040   3.040   3.040   3.040   3.040   3.040   3.040   3.040   3.040   3.040   3.040   3.040   3.040
+partial timing: 0.77696900 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.595   2.595   2.595   2.595   2.595   2.595   2.595   2.595   2.595   2.595   2.595   2.595   2.595   2.595   2.595   2.595
+partial timing: 0.75921400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.645   3.645   3.645   3.645   3.645   3.645   3.645   3.645   3.645   3.645   3.645   3.645   3.645   3.645   3.645   3.645
+partial timing: 0.77847600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.116   3.116   3.116   3.116   3.116   3.116   3.116   3.116   3.116   3.116   3.116   3.116   3.116   3.116   3.116   3.116
+partial timing: 0.77123000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.216   3.216   3.216   3.216   3.216   3.216   3.216   3.216   3.216   3.216   3.216   3.216   3.216   3.216   3.216   3.216
+partial timing: 0.76130900 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.326   2.326   2.326   2.326   2.326   2.326   2.326   2.326   2.326   2.326   2.326   2.326   2.326   2.326   2.326   2.326
+partial timing: 0.75841100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.590   2.590   2.590   2.590   2.590   2.590   2.590   2.590   2.590   2.590   2.590   2.590   2.590   2.590   2.590   2.590
+partial timing: 0.78122000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.774   3.774   3.774   3.774   3.774   3.774   3.774   3.774   3.774   3.774   3.774   3.774   3.774   3.774   3.774   3.774
+partial timing: 0.79575000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228
+partial timing: 0.77508400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   4.426   4.426   4.426   4.426   4.426   4.426   4.426   4.426   4.426   4.426   4.426   4.426   4.426   4.426   4.426   4.426
+partial timing: 0.88066900 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238
+partial timing: 0.80449100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   0.610   0.610   0.610   0.610   0.610   0.610   0.610   0.610   0.610   0.610   0.610   0.610   0.610   0.610   0.610   0.610
+partial timing: 0.70964100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.205   3.205   3.205   3.205   3.205   3.205   3.205   3.205   3.205   3.205   3.205   3.205   3.205   3.205   3.205   3.205
+partial timing: 0.77495000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.557   2.557   2.557   2.557   2.557   2.557   2.557   2.557   2.557   2.557   2.557   2.557   2.557   2.557   2.557   2.557
+partial timing: 0.76999600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.881   3.881   3.881   3.881   3.881   3.881   3.881   3.881   3.881   3.881   3.881   3.881   3.881   3.881   3.881   3.881
+partial timing: 0.80608600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.168   3.168   3.168   3.168   3.168   3.168   3.168   3.168   3.168   3.168   3.168   3.168   3.168   3.168   3.168   3.168
+partial timing: 0.77849400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.960   3.960   3.960   3.960   3.960   3.960   3.960   3.960   3.960   3.960   3.960   3.960   3.960   3.960   3.960   3.960
+partial timing: 0.80041600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826   3.826
+partial timing: 0.86498400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.006   2.006   2.006   2.006   2.006   2.006   2.006   2.006   2.006   2.006   2.006   2.006   2.006   2.006   2.006   2.006
+partial timing: 0.72229500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.185   3.185   3.185   3.185   3.185   3.185   3.185   3.185   3.185   3.185   3.185   3.185   3.185   3.185   3.185   3.185
+partial timing: 0.77553200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.907   3.907   3.907   3.907   3.907   3.907   3.907   3.907   3.907   3.907   3.907   3.907   3.907   3.907   3.907   3.907
+partial timing: 0.82176600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175   3.175
+partial timing: 0.88175100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.957   1.957   1.957   1.957   1.957   1.957   1.957   1.957   1.957   1.957   1.957   1.957   1.957   1.957   1.957   1.957
+partial timing: 0.73267500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.315   3.315   3.315   3.315   3.315   3.315   3.315   3.315   3.315   3.315   3.315   3.315   3.315   3.315   3.315   3.315
+partial timing: 0.78709300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.895   3.895   3.895   3.895   3.895   3.895   3.895   3.895   3.895   3.895   3.895   3.895   3.895   3.895   3.895   3.895
+partial timing: 0.78248100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   4.402   4.402   4.402   4.402   4.402   4.402   4.402   4.402   4.402   4.402   4.402   4.402   4.402   4.402   4.402   4.402
+partial timing: 0.83774600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.108   3.108   3.108   3.108   3.108   3.108   3.108   3.108   3.108   3.108   3.108   3.108   3.108   3.108   3.108   3.108
+partial timing: 0.89682100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833   3.833
+partial timing: 0.86165300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.441   2.441   2.441   2.441   2.441   2.441   2.441   2.441   2.441   2.441   2.441   2.441   2.441   2.441   2.441   2.441
+partial timing: 0.77936500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.834   3.834   3.834   3.834   3.834   3.834   3.834   3.834   3.834   3.834   3.834   3.834   3.834   3.834   3.834   3.834
+partial timing: 0.84755500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.825   3.825   3.825   3.825   3.825   3.825   3.825   3.825   3.825   3.825   3.825   3.825   3.825   3.825   3.825   3.825
+partial timing: 0.86198400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.276   3.276   3.276   3.276   3.276   3.276   3.276   3.276   3.276   3.276   3.276   3.276   3.276   3.276   3.276   3.276
+partial timing: 0.80361100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.224   3.224   3.224   3.224   3.224   3.224   3.224   3.224   3.224   3.224   3.224   3.224   3.224   3.224   3.224   3.224
+partial timing: 0.78076100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.202   3.202   3.202   3.202   3.202   3.202   3.202   3.202   3.202   3.202   3.202   3.202   3.202   3.202   3.202   3.202
+partial timing: 0.77591000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.387   2.387   2.387   2.387   2.387   2.387   2.387   2.387   2.387   2.387   2.387   2.387   2.387   2.387   2.387   2.387
+partial timing: 0.73078700 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.786   3.786   3.786   3.786   3.786   3.786   3.786   3.786   3.786   3.786   3.786   3.786   3.786   3.786   3.786   3.786
+partial timing: 0.83011100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   4.339   4.339   4.339   4.339   4.339   4.339   4.339   4.339   4.339   4.339   4.339   4.339   4.339   4.339   4.339   4.339
+partial timing: 0.92079600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.511   2.511   2.511   2.511   2.511   2.511   2.511   2.511   2.511   2.511   2.511   2.511   2.511   2.511   2.511   2.511
+partial timing: 0.93199900 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.794   3.794   3.794   3.794   3.794   3.794   3.794   3.794   3.794   3.794   3.794   3.794   3.794   3.794   3.794   3.794
+partial timing: 1.08521000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.345   2.345   2.345   2.345   2.345   2.345   2.345   2.345   2.345   2.345   2.345   2.345   2.345   2.345   2.345   2.345
+partial timing: 0.89502500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.071   3.071   3.071   3.071   3.071   3.071   3.071   3.071   3.071   3.071   3.071   3.071   3.071   3.071   3.071   3.071
+partial timing: 0.86363800 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.070   3.070   3.070   3.070   3.070   3.070   3.070   3.070   3.070   3.070   3.070   3.070   3.070   3.070   3.070   3.070
+partial timing: 0.82714900 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   4.431   4.431   4.431   4.431   4.431   4.431   4.431   4.431   4.431   4.431   4.431   4.431   4.431   4.431   4.431   4.431
+partial timing: 0.90566000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.190   3.190   3.190   3.190   3.190   3.190   3.190   3.190   3.190   3.190   3.190   3.190   3.190   3.190   3.190   3.190
+partial timing: 0.84987000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.621   3.621   3.621   3.621   3.621   3.621   3.621   3.621   3.621   3.621   3.621   3.621   3.621   3.621   3.621   3.621
+partial timing: 0.82653300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   4.423   4.423   4.423   4.423   4.423   4.423   4.423   4.423   4.423   4.423   4.423   4.423   4.423   4.423   4.423   4.423
+partial timing: 0.91454900 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.813   3.813   3.813   3.813   3.813   3.813   3.813   3.813   3.813   3.813   3.813   3.813   3.813   3.813   3.813   3.813
+partial timing: 0.88312400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.157   1.157   1.157   1.157   1.157   1.157   1.157   1.157   1.157   1.157   1.157   1.157   1.157   1.157   1.157   1.157
+partial timing: 0.76081400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362   2.362
+partial timing: 0.81861400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.025   3.025   3.025   3.025   3.025   3.025   3.025   3.025   3.025   3.025   3.025   3.025   3.025   3.025   3.025   3.025
+partial timing: 1.03592900 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.504   2.504   2.504   2.504   2.504   2.504   2.504   2.504   2.504   2.504   2.504   2.504   2.504   2.504   2.504   2.504
+partial timing: 0.76697500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228   3.228
+partial timing: 0.86126500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.189   3.189   3.189   3.189   3.189   3.189   3.189   3.189   3.189   3.189   3.189   3.189   3.189   3.189   3.189   3.189
+partial timing: 0.89668800 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.368   2.368   2.368   2.368   2.368   2.368   2.368   2.368   2.368   2.368   2.368   2.368   2.368   2.368   2.368   2.368
+partial timing: 0.89900300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836   3.836
+partial timing: 0.84188700 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.740   1.740   1.740   1.740   1.740   1.740   1.740   1.740   1.740   1.740   1.740   1.740   1.740   1.740   1.740   1.740
+partial timing: 0.78587600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.330   1.330   1.330   1.330   1.330   1.330   1.330   1.330   1.330   1.330   1.330   1.330   1.330   1.330   1.330   1.330
+partial timing: 0.72265700 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.674   2.674   2.674   2.674   2.674   2.674   2.674   2.674   2.674   2.674   2.674   2.674   2.674   2.674   2.674   2.674
+partial timing: 0.84316300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.379   2.379   2.379   2.379   2.379   2.379   2.379   2.379   2.379   2.379   2.379   2.379   2.379   2.379   2.379   2.379
+partial timing: 0.78818900 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   4.430   4.430   4.430   4.430   4.430   4.430   4.430   4.430   4.430   4.430   4.430   4.430   4.430   4.430   4.430   4.430
+partial timing: 0.89365000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.160   3.160   3.160   3.160   3.160   3.160   3.160   3.160   3.160   3.160   3.160   3.160   3.160   3.160   3.160   3.160
+partial timing: 0.82650000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   4.454   4.454   4.454   4.454   4.454   4.454   4.454   4.454   4.454   4.454   4.454   4.454   4.454   4.454   4.454   4.454
+partial timing: 0.91392200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   4.499   4.499   4.499   4.499   4.499   4.499   4.499   4.499   4.499   4.499   4.499   4.499   4.499   4.499   4.499   4.499
+partial timing: 0.92424100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.584   3.584   3.584   3.584   3.584   3.584   3.584   3.584   3.584   3.584   3.584   3.584   3.584   3.584   3.584   3.584
+partial timing: 0.82926100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.865   3.865   3.865   3.865   3.865   3.865   3.865   3.865   3.865   3.865   3.865   3.865   3.865   3.865   3.865   3.865
+partial timing: 0.89822700 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.182   3.182   3.182   3.182   3.182   3.182   3.182   3.182   3.182   3.182   3.182   3.182   3.182   3.182   3.182   3.182
+partial timing: 0.83048500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.208   3.208   3.208   3.208   3.208   3.208   3.208   3.208   3.208   3.208   3.208   3.208   3.208   3.208   3.208   3.208
+partial timing: 0.85957300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273   3.273
+partial timing: 0.82078200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.155   3.155   3.155   3.155   3.155   3.155   3.155   3.155   3.155   3.155   3.155   3.155   3.155   3.155   3.155   3.155
+partial timing: 0.84874900 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.763   1.763   1.763   1.763   1.763   1.763   1.763   1.763   1.763   1.763   1.763   1.763   1.763   1.763   1.763   1.763
+partial timing: 0.87123200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.622   2.622   2.622   2.622   2.622   2.622   2.622   2.622   2.622   2.622   2.622   2.622   2.622   2.622   2.622   2.622
+partial timing: 0.88340200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.056   3.056   3.056   3.056   3.056   3.056   3.056   3.056   3.056   3.056   3.056   3.056   3.056   3.056   3.056   3.056
+partial timing: 0.88636300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.103   3.103   3.103   3.103   3.103   3.103   3.103   3.103   3.103   3.103   3.103   3.103   3.103   3.103   3.103   3.103
+partial timing: 0.77235300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.863   3.863   3.863   3.863   3.863   3.863   3.863   3.863   3.863   3.863   3.863   3.863   3.863   3.863   3.863   3.863
+partial timing: 0.85519900 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.969   3.969   3.969   3.969   3.969   3.969   3.969   3.969   3.969   3.969   3.969   3.969   3.969   3.969   3.969   3.969
+partial timing: 0.81909800 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.610   3.610   3.610   3.610   3.610   3.610   3.610   3.610   3.610   3.610   3.610   3.610   3.610   3.610   3.610   3.610
+partial timing: 0.79007300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.087   3.087   3.087   3.087   3.087   3.087   3.087   3.087   3.087   3.087   3.087   3.087   3.087   3.087   3.087   3.087
+partial timing: 0.74672600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.649   3.649   3.649   3.649   3.649   3.649   3.649   3.649   3.649   3.649   3.649   3.649   3.649   3.649   3.649   3.649
+partial timing: 0.78256400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   0.556   0.556   0.556   0.556   0.556   0.556   0.556   0.556   0.556   0.556   0.556   0.556   0.556   0.556   0.556   0.556
+partial timing: 0.64220200 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238   3.238
+partial timing: 0.81981400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174   3.174
+partial timing: 0.81743300 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.646   2.646   2.646   2.646   2.646   2.646   2.646   2.646   2.646   2.646   2.646   2.646   2.646   2.646   2.646   2.646
+partial timing: 0.86220400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.802   1.802   1.802   1.802   1.802   1.802   1.802   1.802   1.802   1.802   1.802   1.802   1.802   1.802   1.802   1.802
+partial timing: 0.71294100 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.666   2.666   2.666   2.666   2.666   2.666   2.666   2.666   2.666   2.666   2.666   2.666   2.666   2.666   2.666   2.666
+partial timing: 0.75276400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.897   3.897   3.897   3.897   3.897   3.897   3.897   3.897   3.897   3.897   3.897   3.897   3.897   3.897   3.897   3.897
+partial timing: 0.82535800 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.246   3.246   3.246   3.246   3.246   3.246   3.246   3.246   3.246   3.246   3.246   3.246   3.246   3.246   3.246   3.246
+partial timing: 0.74677500 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.805   1.805   1.805   1.805   1.805   1.805   1.805   1.805   1.805   1.805   1.805   1.805   1.805   1.805   1.805   1.805
+partial timing: 0.68208400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.077   3.077   3.077   3.077   3.077   3.077   3.077   3.077   3.077   3.077   3.077   3.077   3.077   3.077   3.077   3.077
+partial timing: 0.76663600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   2.554   2.554   2.554   2.554   2.554   2.554   2.554   2.554   2.554   2.554   2.554   2.554   2.554   2.554   2.554   2.554
+partial timing: 0.85053000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.599   3.599   3.599   3.599   3.599   3.599   3.599   3.599   3.599   3.599   3.599   3.599   3.599   3.599   3.599   3.599
+partial timing: 0.77753400 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822   3.822
+partial timing: 0.79828000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   4.428   4.428   4.428   4.428   4.428   4.428   4.428   4.428   4.428   4.428   4.428   4.428   4.428   4.428   4.428   4.428
+partial timing: 0.84887600 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   4.466   4.466   4.466   4.466   4.466   4.466   4.466   4.466   4.466   4.466   4.466   4.466   4.466   4.466   4.466   4.466
+partial timing: 0.83774000 secs
+Ordered list of best scores: Best score at end of each iteration:   0.000
+Ordered list of best scores: Best score at end of each iteration:   1.854   1.854   1.854   1.854   1.854   1.854   1.854   1.854   1.854   1.854   1.854   1.854   1.854   1.854   1.854   1.854
+partial timing: 0.69526600 secs
+timing: 0.00051000 secs

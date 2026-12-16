@@ -1,0 +1,1 @@
+simphy/SimPhy_1.0.2/bin/simphy_lnx64 -cs 61251 -sb f:0.0000001 -ld f:0.0000005 -lb f:0.0000005 -lt f:0.0000005 -sp f:10000 -su e:10000 -st f:1000000 -sg f:1 -sl F:8 -ls 4 -o simphy-demo -si u:1,2 -rs 2 -rl F:5 -oc 1 -om 1

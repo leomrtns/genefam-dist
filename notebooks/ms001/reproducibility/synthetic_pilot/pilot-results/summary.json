@@ -1,0 +1,50 @@
+{
+  "seed": 61251,
+  "groups": 3,
+  "gene_trees_per_group": 20,
+  "n_taxa": 12,
+  "native_spr_output_unique_including_start": 7,
+  "reference_normalized_rf_one_nni_from_planted": [
+    0.1111111111111111,
+    0.1111111111111111,
+    0.1111111111111111
+  ],
+  "balanced_accuracy_by_feature_set": {
+    "mixed": {
+      "rf": 1.0,
+      "topology": 1.0,
+      "patristic": 1.0,
+      "wrf": 1.0,
+      "kf": 1.0,
+      "combined": 1.0
+    },
+    "decoy_only": {
+      "rf": 1.0,
+      "topology": 1.0,
+      "patristic": 1.0,
+      "wrf": 0.9666666666666666,
+      "kf": 0.9666666666666666,
+      "combined": 1.0
+    }
+  },
+  "median_normalized_rf": {
+    "matching_true": 0.0,
+    "matching_neighbour": 0.1111111111111111,
+    "best_of_12_distant_decoys": 0.8888888888888888
+  },
+  "matching_true_beats_best_of_12_distant_decoys": 60,
+  "matching_true_has_minimum_rf_among_18": 60,
+  "sampled_two_lineages_in_one_species_patristic": [
+    0.2052730172421563,
+    0.441358939785837,
+    0.44407412303025867
+  ],
+  "same_topology_length_only_control_balanced_accuracy": {
+    "rf": 0.5,
+    "topology": 0.5,
+    "patristic": 1.0,
+    "wrf": 1.0,
+    "kf": 1.0,
+    "combined": 1.0
+  }
+}

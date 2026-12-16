@@ -16,6 +16,17 @@ The original notebooks and manuscript have been preserved in [`notebooks/`](note
 
 `genefam_dist` builds on [Curupixá](https://github.com/leomrtns/curupixa) for tree comparison. It keeps its gene-family workflows and compatibility interfaces for historical analyses.
 
+## Analyses for the manuscript
+
+The [manuscript analysis archive](notebooks/ms001/reproducibility/README.md) contains the input gene trees, reference panels, analysis scripts, output tables, figures, and replay instructions for the exploratory studies accompanying [the manuscript](notebooks/ms001/phylosignal.pdf).
+
+| Analysis | Study files | Figures |
+| --- | --- | --- |
+| Lactobacillales branch lengths estimated with IQ-TREE | [Alignments, inferred gene trees, and scores](notebooks/ms001/reproducibility/branch_lengths/README.md) | [Reference comparison (PDF)](notebooks/ms001/reproducibility/branch_lengths/results/panel-comparison.pdf) |
+| Missing taxa in simulated gene families | [Simulated gene trees, taxon masks, and scores](notebooks/ms001/reproducibility/missing_taxa/README.md) | [Missing-taxa results (PDF)](notebooks/ms001/reproducibility/missing_taxa/results/missing_taxa.pdf) |
+| Lactobacillales and Enterobacterales FoldMason guide trees | [Input Newick archives, spectra, and PCA](notebooks/ms001/reproducibility/guide_tree_pilot/README.md) | [Lactobacillales](notebooks/ms001/reproducibility/guide_tree_pilot/results/lactobacillales/guide-tree-pilot.png) · [Enterobacterales](notebooks/ms001/reproducibility/guide_tree_pilot/results/enterobacterales/guide-tree-pilot.png) |
+| Synthetic reference-panel and branch-length pilot | [Simulated trees, spectra, and benchmark outputs](notebooks/ms001/reproducibility/synthetic_pilot/README.md) | [Synthetic pilot figure (PDF)](notebooks/ms001/reproducibility/synthetic_pilot/pilot-results/synthetic_pilot.pdf) |
+
 ## Installation
 
 ### Python package

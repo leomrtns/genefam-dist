@@ -1,0 +1,60 @@
+{
+  "archive": "enterobacterales_newick_only.txz",
+  "seed": 2026,
+  "guide_trees": 1138,
+  "species_codes": 224,
+  "trees_with_any_nonstem_edge_lengths": 0,
+  "trees_with_multiple_copies_per_species_code": 739,
+  "labels_outside_oma_pattern": 0,
+  "fixed_panel_species": [
+    "ECO10",
+    "ECO1A",
+    "ECO45",
+    "ECO7I",
+    "ECO81",
+    "ECO8N",
+    "ECOKI",
+    "ECOL5",
+    "ECOL6",
+    "ECOLU",
+    "ECOSE",
+    "ECOUT"
+  ],
+  "reference_families": 12,
+  "held_out_families": 562,
+  "held_out_closer_to_empirical_by_mean_rf": 384,
+  "panels": {
+    "empirical": {
+      "mean_raw_scores": {
+        "duplication": 6.2562277580071175,
+        "loss": 38.390865954922894,
+        "deep_coalescence": 25.87841043890866,
+        "rf": 17.33570581257414,
+        "hdist": 28.778173190984578,
+        "spr": 6.588374851720047
+      },
+      "distinct_held_out_spectra": 562,
+      "varied_columns": 72,
+      "first_two_pc_variance_fractions": [
+        0.21785266024652453,
+        0.072141585842891
+      ]
+    },
+    "label_permuted": {
+      "mean_raw_scores": {
+        "duplication": 6.459519572953736,
+        "loss": 39.93282918149466,
+        "deep_coalescence": 27.01379003558719,
+        "rf": 17.733985765124554,
+        "hdist": 30.072953736654803,
+        "spr": 6.867289442467379
+      },
+      "distinct_held_out_spectra": 562,
+      "varied_columns": 72,
+      "first_two_pc_variance_fractions": [
+        0.136379633452277,
+        0.0866200068314887
+      ]
+    }
+  }
+}
