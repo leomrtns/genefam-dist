@@ -13,9 +13,23 @@
       name: 'genefam-dist',
       repo: 'leomrtns/genefam-dist',
       loadSidebar: true,
+      alias: { '/.*/_sidebar.md': '/_sidebar.md' },
       subMaxLevel: 2,
       auto2top: true,
-      relativePath: true
+      relativePath: true,
+      plugins: [function (hook) {
+        hook.doneEach(function () {
+          const links = document.querySelectorAll('.markdown-section a[href^="#/"]');
+          for (const link of links) {
+            const path = link.getAttribute('href').slice(2);
+            if (/\.[a-z0-9]+$/i.test(path)) {
+              link.href = new URL(path, document.baseURI).href;
+            } else if (path.endsWith('/') && path !== '') {
+              link.href = 'https://github.com/leomrtns/genefam-dist/tree/main/docs/' + path;
+            }
+          }
+        });
+      }]
     };
   </script>
   <script src="https://cdn.jsdelivr.net/npm/docsify@4/lib/docsify.min.js"></script>

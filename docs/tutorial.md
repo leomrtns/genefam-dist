@@ -1,9 +1,10 @@
 # A single Python workflow
 
-Start with inferred Newick trees containing finite, nonnegative branch lengths.
-The reference species trees must also contain branch lengths for the new
-length-aware metrics. Gene and species branches should represent comparable
-units, or you should deliberately choose normalized comparisons.
+Start with inferred gene and reference trees in Newick format. The three
+length-aware metrics require complete, finite, nonnegative branch lengths on
+both inputs. Use raw scores for branches with comparable units and scale.
+Choose `normalize=True` to compare relative path or edge lengths. Select
+`metrics="topology"` to calculate the six historical scores from topology alone.
 
 Use binary Newick trees (an unrooted root may have three children), with unique
 unquoted leaf labels. Remove square-bracket comments and quoted labels from
@@ -36,33 +37,46 @@ They remain separate reference alternatives. The second patristic score is
 `sqrt(3/6)`: three of the six species pairs differ by one unit. The wRF and KF
 scores are both one because exactly one split length differs by one unit.
 
-Reuse `analysis` for each new gene family. `TreeSpace` owns native structures;
-the object calls pass opaque handles and do not repeatedly parse the reference
-Newick string.
+Reuse `analysis` for each new gene family. It retains the parsed reference
+panel and passes native tree objects to the extension. Curupixá calculates
+the path sums and weighted split distances.
 
 ## Paralogs and absent species
 
 Use unique gene-copy labels and an explicit dictionary identifying their species:
 
 ```python
+from math import isclose, sqrt
+
 gene = TreeSpace("(((A_1:0.5,A_2:0.5):0.5,B_1:1):1,(C_1:1,D_1:1):1);")
 mapping = {"A_1": "A", "A_2": "A", "B_1": "B", "C_1": "C", "D_1": "D"}
 scores = analysis.compare(
     gene,
-    metrics=("patristic",),
+    metrics=("patristic", "wrf", "kf"),
     gene_to_species=mapping,
     aggregation="min",
-    normalize=True,
+    copy_expansion=True,
 )
+
+assert scores["patristic"][0] == 0.0
+assert isclose(scores["wrf"][0], 1.5)
+assert isclose(scores["kf"][0], sqrt(0.75))
 ```
 
-`min` uses the closest cross-species copy pair for each species pair, and `mean`
-uses their average. Both use the supplied mapping. The comparison uses the
-species shared by the gene tree and reference, with at least two shared species
-required. To also compare weighted RF and KF for the mapped gene copies, include
-`"wrf"` and `"kf"` in `metrics` and pass `copy_expansion=True`. That places the
-copies at zero-length tips on each reference species. See the
-[technical report](technical-report.md) for the assumptions behind these comparisons.
+`min` uses the shortest path between copies for each species pair, and `mean`
+uses the average. For the first reference, the distances from either copy of
+`A` to the other species match the reference distances from `A`. Weighted RF
+and KF also account for the allocation of length among edges. Copy expansion
+places `A_1` and `A_2` on zero-length edges attached below the original `A`
+edge. Three split lengths differ by 0.5, giving wRF of 1.5 and KF of
+`sqrt(0.75)`.
+
+Map every gene tip, including those whose species is absent from the reference.
+Length comparisons omit the unshared species and require at least two shared
+species. Report the size of the intersection when comparing results across
+families. For a species-level patristic signature alone, set
+`metrics="patristic"` and omit `copy_expansion`. [Metric definitions and
+coverage limits](technical-report.md)
 
 ## One gene-family tree per file
 
@@ -98,8 +112,8 @@ Output is a tidy table with columns `family`, `reference`, `metric`, and `value`
 Retain the reference file with the results so reference indices can be traced to
 the original input order. Invalid input is reported with the family filename.
 
-For gene-copy labels, create a two-column TSV mapping without a header (gene
-label, then species label):
+For gene-copy labels, create a two-column TSV mapping without a header. The
+first column is the gene label and the second is its species label.
 
 ```text
 A_1	A
@@ -154,9 +168,8 @@ scales those synthetic edges. Generation does not estimate rates, times, or a bi
 species tree. For biological length comparisons, prefer inferred reference
 lengths from an appropriate data set and model.
 
-The optional archived C executables remain available, but they are no longer
-needed to generate references or compare a collection of gene trees through
-this workflow.
+The Python calls and commands above generate references and score collections
+through the same native extension.
 
 ## Executable example
 

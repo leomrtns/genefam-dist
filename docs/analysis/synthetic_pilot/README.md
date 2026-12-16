@@ -16,7 +16,7 @@ The two spectrum TSVs have one row per gene and `reference:metric` columns for t
 
 SimPhy 1.0.2 generated two eight-species histories with five loci per history, using seed `61251` and the duplication, loss and transfer rate settings from the old notebook. Two gene trees contained fewer than four represented species and were filtered before calculating normalized distances. Seven of the eight retained trees contained more than one copy or individual for at least one species. The check scored the six original topology distances and mapped patristic RMS against both generating species trees. The archived numbered directories contain the original SimPhy gene, locus, and species Newicks and gene–locus and locus–species mappings. [Check script](simphy_check.py) · [Command](simphy-demo/simphy-demo.command) · [Summary](simphy-demo/summary.json) · [Scores](simphy-demo/spectra.tsv)
 
-The historical notebook names a workstation-specific SimPhy executable under `/home/leo/Academic/` and writes to `/tmp/simphy`. The command below uses an explicitly supplied executable in an isolated replay directory instead. The original notebook simulated a larger study. This archive preserves the smaller sanity check. [Historical SimPhy notebook](../../../009.simphy_simulation.ipynb)
+The historical notebook names a workstation-specific SimPhy executable under `/home/leo/Academic/` and writes to `/tmp/simphy`. The command below uses an explicitly supplied executable in an isolated replay directory instead. The original notebook simulated a larger study. This archive preserves the smaller sanity check. [Historical SimPhy notebook](https://github.com/leomrtns/genefam-dist/blob/fb07e72c397f313ef1ddbf93375fe211b539da94/notebooks/009.simphy_simulation.ipynb)
 
 ## Species-reference fit
 
@@ -26,15 +26,17 @@ The `patristic.tre` output contains two distinct unrooted candidates. One recove
 
 ## Replay
 
-Start in this directory in a Git checkout. Use an isolated copy because the original scripts write next to themselves. The compiler and Python commands below are for Linux. A Python 3.12 interpreter and C compiler are required.
+Run these commands from the repository root. They copy the study into an isolated directory because the original scripts write next to themselves. The compiler and Python commands below are for Linux. A Python 3.12 interpreter and C compiler are required.
 
 ```sh
+cd docs/analysis/synthetic_pilot
 archive=$PWD
+repository=$(git rev-parse --show-toplevel)
 replay=$(mktemp -d)
 cp -R "$archive/." "$replay/"
 historical_commit=fb07e72c397f313ef1ddbf93375fe211b539da94
 mkdir "$replay/historical-source"
-git -C "$archive/../../../.." archive "$historical_commit" |
+git -C "$repository" archive "$historical_commit" |
   tar -xf - -C "$replay/historical-source"
 python3.12 -m venv "$replay/venv"
 replay_python="$replay/venv/bin/python"
@@ -72,4 +74,4 @@ cd "$replay/reference-fit"
 
 The seeded coalescent input and reference Newicks, length-control trees, spectrum table contents, and summary statistics matched the archived run. The supplemental call to the legacy native SPR-neighbour generator uses its own unexposed random initialization, so its neighbour file and unique count can differ. Those neighbours are outside the scored panels. The archived and replayed figures rendered identically on this machine. Encoded PNG bytes and PDF timestamps can vary. The 34 original SimPhy tree and mapping files reproduced byte-for-byte using the recorded Linux executable and seed. The derived SimPhy table and the reported patristic reference-fit statistics also matched.
 
-The archived spectrum TSVs use LF line endings. The SimPhy command record and estimator logs had trailing spaces trimmed. The scripts, figure files and other scientific artifacts are preserved as produced. The [original pilot notes](pilot-results/README.md) refer to a local virtual environment that is not shipped with the archive.
+The archived spectrum TSVs use LF line endings. The SimPhy command record and estimator logs had trailing spaces trimmed. The scripts, figure files and other scientific artifacts are preserved as produced. The [pilot result notes](pilot-results/README.md) describe the archived experiment.

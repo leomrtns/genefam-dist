@@ -58,11 +58,12 @@ tests variable coverage.
 
 Use Python 3.12 with Git, a C compiler, and Python development headers. The
 requirements pin the original software commit `fb07e72` and the versions used
-for the verification replay. Run from this directory.
+for the verification replay. Run these commands from the repository root.
 
 ```bash
+cd docs/analysis/guide_tree_pilot
 replay_work=$(mktemp -d)
-python -m venv "$replay_work/venv"
+python3.12 -m venv "$replay_work/venv"
 . "$replay_work/venv/bin/activate"
 python -m pip install -r requirements.txt
 python replay.py "$replay_work/guide-tree-pilot"

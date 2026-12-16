@@ -4,14 +4,18 @@ The synthetic experiment compares two ways of describing a pair of incomplete ge
 
 ## Run the analysis
 
-From a clean checkout of genefam-dist, use Python 3.12 in an isolated environment. Install the repository package from the checkout and the pinned analysis libraries from this directory. The scripts need a C compiler to build the package. Set `CC=gcc` if the selected Python defaults to an unavailable compiler.
+Run these commands from the repository root with Python 3.12, Git and a C compiler. They install treesignal at the revision used for the recorded run. Set `CC=gcc` if the selected Python defaults to an unavailable compiler.
 
 ```sh
-python3.12 -m venv .venv
-. .venv/bin/activate
-python -m pip install /path/to/genefam-dist -r requirements.txt
-python missing_taxa.py --output /tmp/genefam-missing-taxa --treesignal-commit fb07e72c397f313ef1ddbf93375fe211b539da94
-python branch_length_control.py --output /tmp/genefam-length-control
+cd docs/analysis/missing_taxa
+replay=$(mktemp -d)
+python3.12 -m venv "$replay/venv"
+. "$replay/venv/bin/activate"
+historical_commit=fb07e72c397f313ef1ddbf93375fe211b539da94
+python -m pip install -r requirements.txt \
+  "treesignal @ git+https://github.com/leomrtns/genefam-dist.git@$historical_commit"
+python missing_taxa.py --output "$replay/missing_taxa" --treesignal-commit "$historical_commit"
+python branch_length_control.py --output "$replay/branch_length_control"
 ```
 
 The recorded run used treesignal from `fb07e72c397f313ef1ddbf93375fe211b539da94`. The command-line options let you change the random seed, number of independent batches, genes per generating history, mask repetitions and species-tree branch scale. A smoke run can use `--batches 1 --genes-per-history 4 --mask-replicates 1`.

@@ -93,7 +93,10 @@ same unrooted split-length formulas to the gene tree and the expanded reference.
 The comparison measures departures from a reference in which copies have zero
 path distance within each species. It is conditional on the supplied mapping and
 copy counts. The species-level min/mean patristic discrepancy remains available
-for the same families.
+for the same families through `TreeAnalysis.compare`. The lower-level
+`from_tree_spaces_lengths` also returns a copy-coordinate patristic RMS when
+given `copy_mapping`. In that RMS, a pair of copies from the same species
+has a reference path length of zero. [API reference](api.md#native-numerical-interface)
 
 ## Rate and scale
 
@@ -109,13 +112,21 @@ which divides the *raw L1 score* by the sum of the two trees' total lengths.
 These are different operations. A tree or matrix with zero total length also
 requires an explicit convention; dividing by zero is not acceptable.
 
+Coverage also affects interpretation. Each focal gene tree can use all its
+represented species when the reference spans the full cohort. A direct
+gene–gene score uses the overlap of that pair. With just two shared species
+and one positive path distance in each tree, mean scaling makes both
+species-pair distances one and their normalized patristic RMS zero. Report
+intersection sizes alongside scores so readers can assess how much information
+each comparison used.
+
 ## Why branch lengths are not generic reconciliation weights
 
 The existing reconciliation scores count inferred duplications, losses, or extra
-lineages over possible rootings of the unrooted gene tree. These are discrete
-events or lineage counts. A weighted objective would need to be optimized again
-over candidate rootings; multiplying an already minimized count need not choose
-the rooting minimizing the weighted score.
+lineages over possible rootings of the unrooted gene tree. Curupixá evaluates
+these counts using the represented-species convention, and each output column
+takes its own minimum over rootings. A weighted objective would need its own
+optimization over the candidate rootings.
 Multiplying a duplication count by the adjacent gene branch length has no
 general likelihood justification. A branch normally measures substitutions per
 site, while duplication and loss intensities are rates per unit time. A long
@@ -161,21 +172,23 @@ above provides a concrete target for a later dated-reconciliation extension.
 
 ## Hdist and SPR
 
-Hdist compares splits through an assignment cost, and the current SPR score is
-an approximation to the minimum number of prune-and-regraft moves. Neither
-becomes a standard branch-length metric by multiplying its final integer by
-tree length. A weighted SPR objective needs an explicit cost for each move and
-a rule for redistributing lengths after pruning and regrafting. A length-aware
-split assignment likewise needs a specified matching cost. The weighted split
-and patristic scores avoid inventing these semantics while preserving the
-established topology-only outputs.
+Hdist compares discordant splits through a minimum-cost assignment. The
+Curupixá solver receives the historical genefam-dist costs, including
+zero-cost dummy assignments for unmatched splits. Approximate SPR uses the
+historical genefam-dist heuristic, including its contribution for crossing
+prunes. Both columns use topology. A weighted SPR objective would need an
+explicit cost per move and a rule for redistributing lengths after pruning
+and regrafting. A length-aware split assignment would need a specified
+matching cost.
 
 ## Representation and reproducibility
 
-`TreeSpace` is a Python object owning a native C `topology_space` pointer. The
-pointer is opaque to callers and released with the object's lifetime. Reusing
-the object avoids repeated Newick parsing. Native calculations copy mutable
-reconciliation state where required by the existing algorithms.
+`TreeSpace` owns genefam-dist's native C tree collection. Reusing the object
+avoids parsing Newick for each comparison. The extension converts individual
+trees for the Curupixá path, split, and reconciliation calculations. Parsing,
+reference order, label mapping for historical metrics, and approximate SPR
+follow the genefam-dist interface. This includes the binary Newick input
+requirement, with one optional trifurcation at the root. [Input constraints](api.md#recommended-interface)
 
 Branch-length reference alternatives must not be collapsed merely because their
 topologies are identical. Input order and the association between a reference
@@ -185,9 +198,10 @@ assignment is a modeling choice. Reference generation and all analysis parameter
 should be recorded with the results.
 
 The executable notebook and tests cover small examples with known distances.
-They demonstrate behavior, not validation on a large OMA data set. OMA download
-and alignment scripts remain upstream data-preparation tools; branch-length tree
-inference and biological quality control remain the user's responsibility.
+The archived Lactobacillales pilot uses IQ-TREE branch lengths, species-level
+patristic scores on held-out families, and wRF/KF on the single-copy subset.
+Its inputs, training and test design, and score tables support replay of that
+exploratory analysis. [Lactobacillales pilot](analysis/branch_lengths/README.md)
 
 ## References and implementation sources
 

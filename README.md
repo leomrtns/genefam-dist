@@ -12,20 +12,14 @@ The standalone programs are described below.
 
 The [Docsify documentation](docs/README.md) includes a [tutorial](docs/tutorial.md),
 [API reference](docs/api.md), and [technical report](docs/technical-report.md).
-The original notebooks and manuscript have been preserved in [`notebooks/`](notebooks).
 
 `genefam_dist` builds on [Curupixá](https://github.com/leomrtns/curupixa) for tree comparison. It keeps its gene-family workflows and compatibility interfaces for historical analyses.
 
-## Analyses for the manuscript
+## Analyses and historical material
 
-The [manuscript analysis archive](notebooks/ms001/reproducibility/README.md) contains the input gene trees, reference panels, analysis scripts, output tables, figures, and replay instructions for the exploratory studies accompanying [the manuscript](notebooks/ms001/phylosignal.pdf).
+Read the [analysis reports](docs/analysis/README.md) for the IQ-TREE branch-length study, the missing-taxa simulation, the FoldMason guide-tree comparisons, and the synthetic reference-panel pilot. The reports include figures, methods, and results. Each study directory provides its input gene trees, references, scripts, output tables, and replay instructions.
 
-| Analysis | Study files | Figures |
-| --- | --- | --- |
-| Lactobacillales branch lengths estimated with IQ-TREE | [Alignments, inferred gene trees, and scores](notebooks/ms001/reproducibility/branch_lengths/README.md) | [Reference comparison (PDF)](notebooks/ms001/reproducibility/branch_lengths/results/panel-comparison.pdf) |
-| Missing taxa in simulated gene families | [Simulated gene trees, taxon masks, and scores](notebooks/ms001/reproducibility/missing_taxa/README.md) | [Missing-taxa results (PDF)](notebooks/ms001/reproducibility/missing_taxa/results/missing_taxa.pdf) |
-| Lactobacillales and Enterobacterales FoldMason guide trees | [Input Newick archives, spectra, and PCA](notebooks/ms001/reproducibility/guide_tree_pilot/README.md) | [Lactobacillales](notebooks/ms001/reproducibility/guide_tree_pilot/results/lactobacillales/guide-tree-pilot.png) · [Enterobacterales](notebooks/ms001/reproducibility/guide_tree_pilot/results/enterobacterales/guide-tree-pilot.png) |
-| Synthetic reference-panel and branch-length pilot | [Simulated trees, spectra, and benchmark outputs](notebooks/ms001/reproducibility/synthetic_pilot/README.md) | [Synthetic pilot figure (PDF)](notebooks/ms001/reproducibility/synthetic_pilot/pilot-results/synthetic_pilot.pdf) |
+The [historical manuscript and its source files](docs/ms001/README.md) are in `docs/ms001`. The [original notebooks and poster](notebooks/) are in `notebooks/`.
 
 ## Installation
 

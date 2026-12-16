@@ -10,15 +10,18 @@ The first five characters of each tip label identify its OMA species code. The t
 
 ## Reproduce
 
-From the repository root, install the package into a Python 3.12 environment with a C compiler and install the pinned analysis dependencies. The archived scores use the treesignal implementation at `fb07e72c397f313ef1ddbf93375fe211b539da94`. Download the [IQ-TREE 2.4.0 release](https://github.com/iqtree/iqtree2/releases/tag/v2.4.0) for your platform. The Linux Intel archive used here has SHA-256 `49c58e26f192dd5e0045110cee0af151203dfa0bd79fa03d01fcfc3e44ca2f1b`. Put the executable on `PATH` or pass its full path.
+Run these commands from the repository root with Python 3.12, Git and a C compiler. They install treesignal at the revision used to generate the archived scores. Download the [IQ-TREE 2.4.0 release](https://github.com/iqtree/iqtree2/releases/tag/v2.4.0) for your platform. The Linux Intel archive used here has SHA-256 `49c58e26f192dd5e0045110cee0af151203dfa0bd79fa03d01fcfc3e44ca2f1b`. Put the executable on `PATH` or pass its full path.
 
 ```sh
-python -m pip install .
-cd notebooks/ms001/reproducibility/branch_lengths
-python -m pip install -r requirements.txt
-python infer.py infer --iqtree iqtree2 --output /tmp/genefam-lacto-trees --jobs 4
-python score.py --trees /tmp/genefam-lacto-trees --output /tmp/genefam-lacto-scores
-python plot.py /tmp/genefam-lacto-scores/scores.tsv /tmp/genefam-lacto-scores/panel-comparison.pdf
+cd docs/analysis/branch_lengths
+replay=$(mktemp -d)
+python3.12 -m venv "$replay/venv"
+. "$replay/venv/bin/activate"
+python -m pip install -r requirements.txt \
+  'treesignal @ git+https://github.com/leomrtns/genefam-dist.git@fb07e72c397f313ef1ddbf93375fe211b539da94'
+python infer.py infer --iqtree iqtree2 --output "$replay/gene_trees" --jobs 4
+python score.py --trees "$replay/gene_trees" --output "$replay/scores"
+python plot.py "$replay/scores/scores.tsv" "$replay/scores/panel-comparison.pdf"
 ```
 
 Each inference uses the command `iqtree2 -s <alignment> -st AA -m LG+G4 -fast -T 1 --seed 20261216 --prefix <prefix>`. Rerun inference with a fresh output directory. Machine-specific floating-point or IQ-TREE search differences may affect exact Newick bytes. To repeat the analysis on the exact archived trees, pass `--trees gene_trees`. The source archive is optional for replay. To reproduce the alignment selection from it, use `python infer.py prepare --archive <archive> --output <new-directory>`.
