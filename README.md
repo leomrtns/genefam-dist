@@ -20,16 +20,15 @@ The original notebooks and manuscript have been preserved in [`notebooks/`](note
 
 ### Python package
 
-The Python extension links the pinned Curupixá submodule statically. The build uses CMake and requires Python 3.11 or later, a C17 compiler, and Python development headers. Pip provisions CMake in its isolated build environment. A Python source distribution includes the exact Curupixá sources used to create it.
+The Python extension uses an installed Curupixá when CMake finds the required comparison APIs. Otherwise CMake fetches and links the current [Curupixá `main`](https://github.com/leomrtns/curupixa/tree/main) statically. Building from source requires Python 3.11 or later, a C17 compiler, and Python development headers. Pip provisions CMake in its isolated build environment. Git and network access to GitHub are needed for the source fetch.
 
-To build from a Git checkout, initialize the submodule before installing from the repository root.
+Install from the repository root.
 
 ```console
-git submodule update --init --recursive
 python -m pip install .
 ```
 
-Update the submodule revision to adopt upstream changes, and run the downstream tests before publishing an update. The pin lets existing Curupixá consumers choose their own versions.
+For an offline build, install a compatible Curupixá and the Python build dependencies beforehand, then use `python -m pip install --no-build-isolation .`. Set `CMAKE_PREFIX_PATH` to the Curupixá prefix when it lives outside CMake's default search paths.
 
 The reusable native API does not require DendroPy or NumPy:
 
@@ -212,11 +211,12 @@ defines HOGs at a taxonomic level and exposes their member proteins in its
 
 ### C library and standalone programs
 
-The standalone programs build with Autotools and discover an installed Curupixá through `pkg-config`. To build them against the submodule revision, run the following from the repository root with CMake, `pkg-config` and a C compiler installed.
+The standalone programs build with Autotools and discover an installed Curupixá through `pkg-config`. To build them against the current upstream sources, run the following from the repository root with Git, CMake, `pkg-config` and a C compiler installed.
 
 ```console
-git submodule update --init --recursive
-cmake -S vendor/curupixa -B build/curupixa \
+mkdir -p build
+git clone --depth 1 https://github.com/leomrtns/curupixa.git build/curupixa-src
+cmake -S build/curupixa-src -B build/curupixa \
   -DCMAKE_INSTALL_PREFIX="$PWD/build/curupixa-install" \
   -DCMAKE_INSTALL_LIBDIR=lib -DCURUPIXA_BUILD_TESTS=OFF
 cmake --build build/curupixa

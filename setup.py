@@ -1,4 +1,4 @@
-"""Build the native extension with the pinned Curupixá source."""
+"""Build the native extension with Curupixá."""
 
 import os
 from pathlib import Path

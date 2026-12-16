@@ -1,9 +1,5 @@
 include AUTHORS COPYING LICENSE README.md CMakeLists.txt
+recursive-include cmake CMakeLists.txt
 recursive-include lib *.c *.h
 include python/treesignal/_treesignalc.c
 recursive-include python/treesignal *.h
-include vendor/curupixa/CMakeLists.txt vendor/curupixa/LICENSE
-recursive-include vendor/curupixa/cmake *.cmake *.in
-recursive-include vendor/curupixa/include *.h *.in
-recursive-include vendor/curupixa/src *.c *.h *.in
-recursive-include vendor/curupixa/LICENSES *.txt

@@ -9,7 +9,7 @@ description = "Calculate phylogenetic signals for gene-family trees"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "GPL-3.0-or-later"
-license-files = ["LICENSE", "COPYING", "vendor/curupixa/LICENSE", "vendor/curupixa/LICENSES/*.txt"]
+license-files = ["LICENSE", "COPYING"]
 authors = [
   { name = "Leonardo de Oliveira Martins", email = "leomrtns@gmail.com" },
 ]
