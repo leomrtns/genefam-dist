@@ -25,7 +25,7 @@ The [historical manuscript and its source files](docs/ms001/README.md) are in `d
 
 ### Python package
 
-Building the Python extension requires Python 3.11 or later, a C17 compiler, and Python development headers. Pip provisions CMake in its isolated build environment.
+Building the Python extension requires Python 3.11 or later, a C17 compiler, and Python development headers. Pip provisions CMake 3.21 or newer in its isolated build environment.
 
 By default, CMake uses `FetchContent` to retrieve the current [Curupixá `main`](https://github.com/leomrtns/curupixa/tree/main) and links the required `gene_species` component statically. This mode requires Git and network access to GitHub. Install from the repository root.
 

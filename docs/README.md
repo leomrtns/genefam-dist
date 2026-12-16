@@ -14,7 +14,7 @@ The historical Python notebooks and Evolution 2018 poster are in the [notebooks 
 
 ## Install the current package
 
-Building from source requires Python 3.11 or later, Python development headers, and a C17 compiler. Pip supplies CMake in an isolated build. CMake uses an installed Curupixá if its comparison APIs pass a compile-and-link check. Otherwise it fetches the current public Curupixá source from GitHub and links it into the Python extension. The fallback requires Git and network access.
+Building from source requires Python 3.11 or later, Python development headers and a C17 compiler. Pip supplies CMake 3.21 or newer in an isolated build. By default, CMake fetches the current Curupixá `origin/main` from GitHub and links its `gene_species` component statically into the extension. This mode requires Git and network access.
 
 From the repository root, preferably in a virtual environment, run the following command.
 
@@ -22,11 +22,14 @@ From the repository root, preferably in a virtual environment, run the following
 python -m pip install .
 ```
 
-For an offline build, install a compatible Curupixá and the Python build dependencies in advance, and make the installed CMake package discoverable. Set `CMAKE_PREFIX_PATH` to the installation prefix when it is outside CMake's default search paths.
+Use `FETCHCONTENT_SOURCE_DIR_CURUPIXA` for a local checkout, or `CURUPIXA_USE_SYSTEM=ON` to select an installed `gene_species` component. The installed mode checks the required comparison APIs at configure time. Add its prefix to `CMAKE_PREFIX_PATH` if it is outside CMake's default search paths.
 
 ```bash
-CMAKE_PREFIX_PATH=/path/to/curupixa-prefix python -m pip install --no-build-isolation .
+CMAKE_ARGS='-DFETCHCONTENT_SOURCE_DIR_CURUPIXA=/path/to/curupixa' python -m pip install .
+CMAKE_ARGS='-DCURUPIXA_USE_SYSTEM=ON -DCMAKE_PREFIX_PATH=/path/to/curupixa-install' python -m pip install .
 ```
+
+For an offline build, install the Python build dependencies beforehand and add `--no-build-isolation`. [Build details](../README.md#installation)
 
 The native API works with Python numbers and tuples. Install `.[legacy]` for the historical DendroPy/NumPy-based `TreeSignal` class. For local development and tests, use `python -m pip install --editable '.[test]'` and `python -m pytest`. See the [standalone C build instructions](https://github.com/leomrtns/genefam-dist#c-library-and-standalone-programs) for the Autotools interface.
 

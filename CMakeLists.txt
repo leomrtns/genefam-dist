@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.21)
 project(genefam_dist LANGUAGES C)
 
 option(CURUPIXA_USE_SYSTEM "Use an installed Curupixa CMake package" OFF)
@@ -16,7 +16,7 @@ function(genefam_fetch_curupixa)
   endif()
   FetchContent_Declare(curupixa
     GIT_REPOSITORY https://github.com/leomrtns/curupixa.git
-    GIT_TAG main
+    GIT_TAG origin/main
     GIT_SHALLOW TRUE)
   FetchContent_MakeAvailable(curupixa)
 endfunction()
