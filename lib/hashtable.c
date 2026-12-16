@@ -14,10 +14,6 @@
 
 #include "hashtable.h"
 
-uint32_t hash(hashtable ht, const char* str);
-inline uint32_t hash1 (hashtable ht);
-inline uint32_t hash2 (hashtable ht);
-
 hashtable 
 new_hashtable (int size)
 {
@@ -43,12 +39,12 @@ new_hashtable (int size)
   ht->P = 2147483647; /* initialize P (large prime)*/
   ht->probelength = 0;
   
-  /*initialize hash1 and hash2 variables*/
-  srand (time(0)); /* the GSL library would be overkill... */
-  ht->a1 = rand() * (ht->P - 1) + 1;
-  ht->a2 = rand() * (ht->P - 1) + 1;
-  ht->b1 = rand() * ht->P;
-  ht->b2 = rand() * ht->P;
+  /* Fixed mixing coefficients keep table construction independent of the
+   * process-wide C random number generator. */
+  ht->a1 = UINT32_C (0x9e3779b1);
+  ht->a2 = UINT32_C (0x85ebca77);
+  ht->b1 = UINT32_C (0xc2b2ae35);
+  ht->b2 = UINT32_C (0x27d4eb2f);
 
   ht->ref_counter = 1; /* at least one place (the calling structure/function) is using this hashtable */
 
@@ -70,52 +66,39 @@ del_hashtable (hashtable ht)
   }
 }
 
-/* This is called before hash1() and hash2(). It sets the  value of h to be used by hash1() and hash2() and saves 
- * excessive calls to the hash function. */
-uint32_t 
-hash (hashtable ht, const char* key) 
+static uint32_t
+hash_key (const char *key)
 {
-  uint32_t g;
-  
-  ht->h = 0;
+  uint32_t h = 0, g;
   while (*key) {
-    ht->h = (ht->h << 4) + *key++;
-    g = ht->h & 0xF0000000L;
-    if (g) ht->h ^= g >> 24;
-    ht->h &= ~g;
+    h = (h << 4) + *key++;
+    g = h & 0xF0000000L;
+    if (g) h ^= g >> 24;
+    h &= ~g;
   }
-  return (ht->h % ht->P); /*P_ is a large prime*/
+  return h;
 }
 
-uint32_t 
-hash1 (hashtable ht) 
+static uint32_t
+find_slot (const struct hashtable_struct *ht, const char *key, uint32_t h, int *probelength)
 {
-  return ((((ht->a1 * ht->h) + ht->b1) % ht->P) % ht->size) ;
-}
-
-uint32_t 
-hash2 (hashtable ht) 
-{
-  return ((((ht->a2 * ht->h + ht->b2) % ht->P) % (ht->size - 3)) | 1);
+  uint32_t i = ((ht->a1 * h + ht->b1) % ht->P) % ht->size;
+  uint32_t step = (((ht->a2 * h + ht->b2) % ht->P) % (ht->size - 3)) | 1;
+  int probes = 0;
+  for (; ht->table[i]; i = (i + step) % ht->size) {
+    probes++;
+    if (!strcmp (ht->table[i]->key, key)) break;
+  }
+  if (probelength) *probelength = probes;
+  return i;
 }
 
 void 
 insert_hashtable (hashtable ht, char* key, int value) 
 {
-  uint32_t i;
-  int h1, h2;
-  
-  hash (ht, key);
-  h1 = hash1 (ht);
-  h2 = hash2 (ht);
-
-  ht->probelength = 0;
-  
-  for (i = h1; ht->table[i]; i = (i + h2) % ht->size) {
-    ht->probelength++;
-    if (!strcmp (ht->table[i]->key, key)) /* key was already inserted */
-      return; 
-  }
+  ht->h = hash_key (key);
+  uint32_t i = find_slot (ht, key, ht->h, &ht->probelength);
+  if (ht->table[i]) return; /* key was already inserted */
   /* alloc space for new key */
   ht->table[i] = biomcmc_malloc (sizeof (struct hashtable_item_struct));
   ht->table[i]->key = (char*) biomcmc_malloc((strlen (key)+1) * sizeof (char));
@@ -127,22 +110,16 @@ insert_hashtable (hashtable ht, char* key, int value)
 int 
 lookup_hashtable (hashtable ht, char* key) 
 {
-  uint32_t i;
-  int h1, h2;
-  
-  hash (ht, key);
-  h1 = hash1 (ht);
-  h2 = hash2 (ht);
-  
-  ht->probelength = 0;
+  ht->h = hash_key (key);
+  uint32_t i = find_slot (ht, key, ht->h, &ht->probelength);
+  return ht->table[i] ? ht->table[i]->value : -2;
+}
 
-  for (i = h1; ht->table[i]; i = (i + h2) % ht->size) {
-    ht->probelength++;
-    if (!(ht->table[i])) return -1;
-    else if ( (ht->table[i]) && (!strcmp (ht->table[i]->key, key)) ) 
-      return ht->table[i]->value;
-  }
-  return -2;
+int
+lookup_hashtable_const (const struct hashtable_struct *ht, const char *key)
+{
+  uint32_t i = find_slot (ht, key, hash_key (key), NULL);
+  return ht->table[i] ? ht->table[i]->value : -2;
 }
 
 /* * * collection of hash functions from internet 

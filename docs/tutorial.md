@@ -41,6 +41,21 @@ Reuse `analysis` for each new gene family. It retains the parsed reference
 panel and passes native tree objects to the extension. Curupixá calculates
 the path sums and weighted split distances.
 
+## Capture diagnostics for one analysis
+
+```python
+from treesignal import Context, TreeAnalysis
+
+events = []
+context = Context(level="info", logger=lambda level, message: events.append((level, message)))
+analysis = TreeAnalysis("((A:1,B:1):1,(C:1,D:1):1);", context=context)
+scores = analysis.compare("((A:2,B:1):1,(C:1,D:1):1);")
+```
+
+The callable receives the emitted level and message as strings. You can also
+give `Context` a `log_file` path or pass the same context to `analyze_files`
+and `generate_references`. See the [context API](api.md#context).
+
 ## Paralogs and absent species
 
 Use unique gene-copy labels and an explicit dictionary identifying their species:

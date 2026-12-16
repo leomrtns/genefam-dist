@@ -44,15 +44,11 @@ struct hashtable_struct
 { 
   /*! \brief Table size. */
   int size;
-  /*! \brief Number of collisions before empty slot is found. */
+  /*! \brief Number of occupied slots examined by the last mutable operation. */
   int probelength;
-  /*! \brief Value set by hash(). Used in hash1() and hash2() to avoid calling hash() again. */
+  /*! \brief Hash of the last key passed to a mutable operation. */
   uint32_t h;
-  uint32_t a1, /*!< \brief Random values used in hash functions. */
-                a2, /*!< \brief Random values used in hash functions. */
-                b1, /*!< \brief Random values used in hash functions. */
-                b2, /*!< \brief Random values used in hash functions. */
-                P;  /*!< \brief Random values used in hash functions. */
+  uint32_t a1, a2, b1, b2, P; /*!< \brief Double-hashing coefficients and modulus. */
   /*! \brief Vector with key/value pairs. */
   hashtable_item* table;
   /*! \brief Counter of how many external references (structures sharing this hashtable) to avoid deletion */
@@ -87,6 +83,8 @@ struct spdist_matrix_struct
 void insert_hashtable (hashtable ht, char* key, int value);
 /*! \brief Return location (value) of corresponding key (string) or negative value if not found. */
 int  lookup_hashtable (hashtable ht, char* key);
+/*! \brief Look up a key without modifying table diagnostics. Safe for concurrent reads of an immutable table. */
+int  lookup_hashtable_const (const struct hashtable_struct *ht, const char *key);
 /*! \brief Create new hashtable of size elements. */
 hashtable new_hashtable (int size);
 /*! \brief Free hashtable space. */

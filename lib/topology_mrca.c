@@ -18,22 +18,29 @@
 void gene_tree_reconcile_unrooted (topology gene, topology species);
 void prepare_for_loss_calculation (topology gene, topology species);
 
-void
-genefam_gene_tree_reconcile_minima (topology gene, topology species)
+crpx_status
+genefam_reconcile_minima (topology gene, topology species)
 {
   crpx_tree *gene_tree = NULL, *species_tree = NULL;
   crpx_node_id *gene_ids = NULL, *species_ids = NULL, *mapping = NULL;
   crpx_ancestry_index *index = NULL;
   crpx_root_reconciliations *rootings = NULL;
   size_t duplication, loss, deep_coalescence;
-  if (!gene->rec) init_tree_recon_from_species_names (gene, species->taxlabel);
+  if (!gene || !species || !gene->rec || !gene->rec->sp_id) return CRPX_ERROR_INVALID_ARGUMENT;
+  for (int i = 0; i < gene->nleaves; i++)
+    if (gene->rec->sp_id[i] < 0 || gene->rec->sp_id[i] >= species->nleaves)
+      return CRPX_ERROR_OUT_OF_RANGE;
+  if ((size_t) gene->nnodes > SIZE_MAX / sizeof (*mapping)) return CRPX_ERROR_OVERFLOW;
 
   crpx_status status = genefam_topology_shape_to_crupixa (gene, &gene_tree, &gene_ids);
   if (status == CRPX_OK)
     status = genefam_topology_shape_to_crupixa (species, &species_tree, &species_ids);
   if (status == CRPX_OK) status = crpx_ancestry_index_new (species_tree, &index);
   if (status == CRPX_OK) {
-    mapping = biomcmc_malloc ((size_t) gene->nnodes * sizeof (*mapping));
+    mapping = malloc ((size_t) gene->nnodes * sizeof (*mapping));
+    if (!mapping) status = CRPX_ERROR_ALLOCATION;
+  }
+  if (status == CRPX_OK) {
     for (int i = 0; i < gene->nleaves; i++)
       mapping[gene_ids[i]] = species_ids[gene->rec->sp_id[i]];
     status = crpx_reconcile_all_roots (gene_tree, index, mapping, CRPX_RECONCILE_REPRESENTED_SPECIES, &rootings);
@@ -58,7 +65,16 @@ genefam_gene_tree_reconcile_minima (topology gene, topology species)
   free (species_ids);
   crpx_tree_free (gene_tree);
   crpx_tree_free (species_tree);
-  if (status != CRPX_OK) biomcmc_error ("Curupixa reconciliation failed: %s", crpx_status_string (status));
+  return status;
+}
+
+void
+genefam_gene_tree_reconcile_minima (topology gene, topology species)
+{
+  if (!gene->rec) init_tree_recon_from_species_names (gene, species->taxlabel);
+  crpx_status status = genefam_reconcile_minima (gene, species);
+  if (status != CRPX_OK)
+    biomcmc_error ("Curupixa reconciliation failed: %s", crpx_status_string (status));
 }
 
 /* * * MRCA functions * * */
@@ -130,41 +146,76 @@ init_tree_recon_from_species_names (topology gene, char_vector sptaxlabel)
   initialize_reconciliation_sp_count (gene->rec, sptaxlabel->nstrings, gene->nleaves);
 }
 
+static crpx_status
+map_species_names (char_vector species, char_vector gene, int *mapping, empfreq order)
+{
+  if (!species || !gene || !mapping || species->nstrings < 1 || gene->nstrings < 1)
+    return CRPX_ERROR_INVALID_ARGUMENT;
+  struct empfreq_struct local = { .n = species->nstrings };
+  if (!order) {
+    if ((size_t) local.n > SIZE_MAX / sizeof (*local.i)) return CRPX_ERROR_OVERFLOW;
+    local.i = malloc ((size_t) local.n * sizeof (*local.i));
+    if (!local.i) return CRPX_ERROR_ALLOCATION;
+    for (int i = 0; i < local.n; i++)
+      local.i[i] = (empfreq_element) { .freq = (int) species->nchars[i], .idx = i };
+    /* Preserve the historical longest-first order and its index tie break. */
+    sort_empfreq_decreasing (&local);
+    order = &local;
+  }
+  crpx_status status = CRPX_OK;
+  for (int i = 0; i < gene->nstrings; i++) {
+    mapping[i] = -1;
+    for (int j = 0; j < species->nstrings; j++) {
+      int candidate = order->i[j].idx;
+      if (gene->nchars[i] >= species->nchars[candidate] &&
+          strcasestr (gene->string[i], species->string[candidate])) {
+        mapping[i] = candidate;
+        break;
+      }
+    }
+    if (mapping[i] < 0) status = CRPX_ERROR_NOT_FOUND;
+  }
+  free (local.i);
+  return status;
+}
+
+/* The temporary scoring tree needs leaf counts and the final three minima.
+ * Legacy callers that need per-node workspaces still use the full initializer. */
+crpx_status
+genefam_prepare_comparison_map (topology gene, char_vector species)
+{
+  if (!gene || !gene->taxlabel || !species || gene->nleaves < 1 || species->nstrings < 1 ||
+      gene->taxlabel->nstrings != gene->nleaves) return CRPX_ERROR_INVALID_ARGUMENT;
+  if (gene->rec) return CRPX_OK;
+  if ((size_t) gene->nleaves > SIZE_MAX / sizeof (int) ||
+      (size_t) species->nstrings > SIZE_MAX / sizeof (int)) return CRPX_ERROR_OVERFLOW;
+  reconciliation rec = calloc (1, sizeof (*rec));
+  if (!rec) return CRPX_ERROR_ALLOCATION;
+  rec->sp_id = malloc ((size_t) gene->nleaves * sizeof (*rec->sp_id));
+  rec->sp_count = malloc ((size_t) species->nstrings * sizeof (*rec->sp_count));
+  crpx_status status = CRPX_ERROR_ALLOCATION;
+  if (rec->sp_id && rec->sp_count)
+    status = map_species_names (species, gene->taxlabel, rec->sp_id, NULL);
+  if (status != CRPX_OK) {
+    del_reconciliation (rec);
+    return status;
+  }
+  initialize_reconciliation_sp_count (rec, species->nstrings, gene->nleaves);
+  gene->rec = rec;
+  return CRPX_OK;
+}
+
 void
 index_sptaxa_to_genetaxa (char_vector species, char_vector gene, int *sp_idx_in_gene, empfreq ef_external)
-{ /* We could have used gene->rec (reconciliation) instead of gene->rec->sp_id (int*) as input parameter, but in 
-     some cases we don't care about the gene tree (e.g. MaxTree algorithm, where we build the species tree directly 
-     from the gene distances) */
-  int i, j, n_index = gene->nstrings, *index;
-  empfreq ef;
-
-  /* Search first largest species names (so that for example "ecoli" will match only if "ecoliII" doesn't) */
-  if (ef_external) ef = ef_external; /* empfreq initialized outside (by calling function, e.g) */
-  else ef = new_empfreq_sort_decreasing (species->nchars, species->nstrings, 1); /* local ("1" means size_t) */
-
-  index = (int*) biomcmc_malloc (n_index * sizeof (int));
-  for (i=0; i < n_index; i++) { 
-    sp_idx_in_gene[i] = -1; /* initialize mapping */ 
-    index[i] = i;  /* scan gene leaves _without_ replacement */
-  }
-
-  for (i=0; i < species->nstrings; i++) for (j=0; j < n_index; j++) /* search sp name in all unmapped gene names */
-    if ((gene->nchars[index[j]] >= species->nchars[ ef->i[i].idx ]) && /* ordered species names (by nchars[]) */
-        (strcasestr (gene->string[index[j]], species->string[ ef->i[i].idx ]))) { 
-      /* found species name within gene name; we have a mapping */
-      sp_idx_in_gene[ index[j] ] = ef->i[i].idx;
-      index[j] = index[--n_index]; // with this the whole search takes O(N ln N),
-      j--; // index[j] is now a distinct element (the last)
-    }
-
-  if (n_index) {
+{
+  crpx_status status = map_species_names (species, gene, sp_idx_in_gene, ef_external);
+  if (status == CRPX_ERROR_NOT_FOUND) {
     fprintf (stderr, "Couldn't find species for genes:\n");
-    for (i=0; i < n_index; i++) fprintf (stderr, " \"%s\"\n", gene->string[index[i]]);
+    for (int i = 0; i < gene->nstrings; i++)
+      if (sp_idx_in_gene[i] < 0) fprintf (stderr, " \"%s\"\n", gene->string[i]);
     biomcmc_error ("gene names should contain the name of species");
   }
-
-  if (!ef_external) del_empfreq (ef); 
-  if (index) free (index);
+  if (status != CRPX_OK) biomcmc_error ("Could not map gene names to species: %s", crpx_status_string (status));
 }
 
 void

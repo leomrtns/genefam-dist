@@ -19,9 +19,18 @@ LENGTH_METRICS = ("patristic", "wrf", "kf")
 TOPOLOGY_METRICS = ("duplication", "loss", "deep_coalescence", "rf", "hdist", "spr")
 
 
-def _tree_space(trees, rooted=False):
+def _context_options(context):
+    if context is None:
+        return {}
+    if not isinstance(context, _treesignalc.Context):
+        raise TypeError("context must be a Context or None")
+    return {"context": context}
+
+
+def _tree_space(trees, rooted=False, *, context=None):
+    options = _context_options(context)
     if isinstance(trees, str):
-        return _treesignalc.TreeSpace(trees, rooted=rooted)
+        return _treesignalc.TreeSpace(trees, rooted=rooted, **options)
     if not isinstance(trees, _treesignalc.TreeSpace):
         raise TypeError("trees must be Newick text or a TreeSpace")
     if not trees.ntrees:
@@ -64,15 +73,23 @@ class TreeAnalysis:
     compare the family to references expanded into the same labelled gene copies.
     """
 
-    def __init__(self, references):
-        self.references = _tree_space(references, rooted=True)
+    def __init__(self, references, *, context=None):
+        self.references = _tree_space(references, rooted=True, context=context)
+        self.context = context
 
     def compare(self, gene, metrics=LENGTH_METRICS, normalize=False,
-                gene_to_species=None, aggregation="min", *, copy_expansion=False):
+                gene_to_species=None, aggregation="min", *, copy_expansion=False, context=None):
         metrics = _metrics(metrics)
         if aggregation not in {"min", "mean"}:
             raise ValueError("aggregation must be 'min' or 'mean'")
-        gene = _tree_space(gene)
+        if context is None:
+            context = self.context
+        if context is None:
+            context = self.references.context
+        if context is None and isinstance(gene, _treesignalc.TreeSpace):
+            context = gene.context
+        options = _context_options(context)
+        gene = _tree_space(gene, context=context)
         if gene.ntrees != 1:
             raise ValueError("each gene family must contain exactly one tree")
         if gene_to_species is not None:
@@ -92,14 +109,14 @@ class TreeAnalysis:
                                  "use metrics=('patristic',) for paralogous or renamed leaves")
         result = {}
         if "patristic" in metrics:
-            result["patristic"] = self._patristic(gene, normalize, gene_to_species, aggregation)
+            result["patristic"] = self._patristic(gene, normalize, gene_to_species, aggregation, **options)
         if "wrf" in metrics or "kf" in metrics:
             copy_mapping = None
             if copy_expansion and gene_to_species is not None:
                 reference_ids = {label: index for index, label in enumerate(self.references.taxa)}
                 copy_mapping = tuple(reference_ids.get(gene_to_species[label], -1) for label in gene.taxa)
             values = _treesignalc.from_tree_spaces_lengths(
-                gene, self.references, normalize=bool(normalize), copy_mapping=copy_mapping,
+                gene, self.references, normalize=bool(normalize), copy_mapping=copy_mapping, **options,
             )
             for metric, offset in (("wrf", 1), ("kf", 2)):
                 if metric in metrics:
@@ -107,10 +124,10 @@ class TreeAnalysis:
         if "topology" in metrics:
             function = (_treesignalc.from_tree_spaces_rescale if normalize
                         else _treesignalc.from_tree_spaces)
-            result["topology"] = function(gene, self.references)
+            result["topology"] = function(gene, self.references, **options)
         return {metric: result[metric] for metric in metrics}
 
-    def _patristic(self, gene, normalize, gene_to_species, aggregation):
+    def _patristic(self, gene, normalize, gene_to_species, aggregation, *, context=None):
         if not gene.has_branch_lengths or not self.references.has_branch_lengths:
             raise ValueError("patristic distances require complete nonnegative branch lengths "
                              "on the gene and reference trees")
@@ -123,7 +140,8 @@ class TreeAnalysis:
         if len(common) < 2:
             raise ValueError("patristic distances require at least two shared species")
         pairs = [(a, b) for index, a in enumerate(common) for b in common[index + 1:]]
-        gene_matrix = gene.patristic_matrix()
+        options = _context_options(context)
+        gene_matrix = gene.patristic_matrix(**options)
         projected = []
         for a, b in pairs:
             copies = [gene_matrix[i][j] for i in groups[a] for j in groups[b]]
@@ -131,7 +149,7 @@ class TreeAnalysis:
                              else math.fsum(value / len(copies) for value in copies))
         distances = []
         for index in range(self.references.ndistinct):
-            matrix = self.references.patristic_matrix(index)
+            matrix = self.references.patristic_matrix(index, **options)
             reference = [matrix[reference_ids[a]][reference_ids[b]] for a, b in pairs]
             if not all(math.isfinite(value) for value in (*projected, *reference)):
                 raise ValueError("patristic path distances exceed the finite numeric range")
@@ -139,7 +157,7 @@ class TreeAnalysis:
         return tuple(distances)
 
 
-def generate_references(species, count=20, n_spr=1, seed=0, branch_length=None):
+def generate_references(species, count=20, n_spr=1, seed=0, branch_length=None, *, context=None):
     """Generate an SPR chain in the native library, with the supplied labels.
 
     ``count`` includes the initial random tree. A nonzero seed is reproducible.
@@ -166,12 +184,13 @@ def generate_references(species, count=20, n_spr=1, seed=0, branch_length=None):
         branch_length = float(branch_length)
         if not math.isfinite(branch_length) or branch_length < 0:
             raise ValueError("branch_length must be finite and nonnegative")
-    generated = _treesignalc.generate_tree_space(len(species), count, n_spr, seed)
+    options = _context_options(context)
+    generated = _treesignalc.generate_tree_space(len(species), count, n_spr, seed, **options)
     mapping = {"T" + str(index + 1): label for index, label in enumerate(species)}
     newick = re.sub(r"(?<=[(,])T[0-9]+(?=[:),;])", lambda match: mapping[match.group()], generated.newick)
     if branch_length is not None:
         newick = re.sub(r":([^,);\s]+)", lambda match: ":" + format(float(match.group(1)) * branch_length, ".17g"), newick)
-    return _treesignalc.TreeSpace(newick, rooted=True)
+    return _treesignalc.TreeSpace(newick, rooted=True, **options)
 
 
 def _paths(paths):
@@ -210,24 +229,31 @@ def _write_rows(output, rows):
 
 
 def analyze_files(paths, references, output=None, metrics=LENGTH_METRICS,
-                  normalize=False, gene_to_species=None, aggregation="min", *, copy_expansion=False):
+                  normalize=False, gene_to_species=None, aggregation="min", *,
+                  copy_expansion=False, context=None):
     """Compare one Newick tree per file and optionally save a tidy TSV table.
 
     Each row has ``family`` (filename), 1-based ``reference``, ``metric``, and
     ``value`` fields. Inputs are sorted for repeatable output. The output is
     replaced only after all input trees have been successfully analyzed.
-    ``copy_expansion`` follows ``TreeAnalysis.compare``.
+    ``copy_expansion`` and ``context`` follow ``TreeAnalysis.compare``.
     """
     paths = _paths(paths)
     if output is not None and Path(output).resolve() in {path.resolve() for path in paths}:
         raise ValueError("output must not overwrite an input gene-tree file")
-    analysis = references if isinstance(references, TreeAnalysis) else TreeAnalysis(references)
+    if isinstance(references, TreeAnalysis):
+        analysis = references
+        options = _context_options(context)
+    else:
+        analysis = TreeAnalysis(references, context=context)
+        options = {}
     rows = []
     for path in paths:
         try:
             distances = analysis.compare(path.read_text(encoding="utf-8"), metrics=metrics,
                                          normalize=normalize, gene_to_species=gene_to_species,
-                                         aggregation=aggregation, copy_expansion=copy_expansion)
+                                         aggregation=aggregation, copy_expansion=copy_expansion,
+                                         **options)
         except (OSError, ValueError, TypeError, _treesignalc.error) as error:
             raise ValueError(str(path) + ": " + str(error)) from error
         for metric, values in distances.items():

@@ -1,9 +1,9 @@
-# Python API and command line
+# API and command line
 
 ## Recommended interface
 
 ```python
-from treesignal import TreeSpace, TreeAnalysis, analyze_files, generate_references
+from treesignal import Context, TreeSpace, TreeAnalysis, analyze_files, generate_references
 ```
 
 The Python package includes a native extension that uses Curupixá for path
@@ -11,7 +11,27 @@ distances, weighted splits, RF, Hdist assignment, and reconciliation counts.
 The interface accepts Python objects and Newick strings.
 [Installation](https://github.com/leomrtns/genefam-dist#installation)
 
-### `TreeSpace(newick, rooted=False)`
+### Context
+
+`Context(level="warning", log_file=None, logger=None)` configures diagnostics
+for one workflow. Its threshold accepts `fatal`, `error`, `warning`, `info`,
+`verbose`, or `debug`. Pass a file path to write diagnostics to a file, a
+callable `logger(level, message)` to receive them in Python, or both. Callback
+arguments are strings. If a logger raises, Python reports the callback error
+through `sys.unraisablehook` and preserves the calculation's result or
+original exception. When neither destination is set, diagnostics use the
+native standard-error output.
+
+The context is optional. Without one, insufficient coverage emits a warning to
+standard error, and input and calculation errors raise Python exceptions.
+Each operation can accept its own `context=`. When you omit it, comparisons
+use the reference's context first and then the gene tree's context. A context
+does not change distance values or the meaning of a seed.
+
+The extension gives each CPython interpreter its own native module state.
+Create contexts and trees in the interpreter that will use them.
+
+### `TreeSpace(newick, rooted=False, *, context=None)`
 
 Parse a string containing one or more Newick trees and own their native C
 structures until the Python object is destroyed. All trees in one space must
@@ -26,9 +46,10 @@ of alternatives; the branch-length split metrics are unrooted.
 
 `taxa` exposes the native leaf-label order. `newick` serializes the stored panel,
 and `has_branch_lengths` is true when every stored tree has complete lengths.
-For a tree with lengths, `patristic_matrix(index=0)` returns a tuple of rows in
+For a tree with lengths, `patristic_matrix(index=0, *, context=None)` returns a tuple of rows in
 `taxa` order. The index is zero-based in the stored panel. The entries are raw
-path sums with a zero diagonal and exclude the root stem.
+path sums with a zero diagonal and exclude the root stem. The `context`
+attribute exposes the context retained by the space.
 
 Lengths must be finite and nonnegative. If any edge is annotated with a length,
 supply lengths for all non-stem edges; incomplete lengths raise `ValueError`.
@@ -41,7 +62,7 @@ programs to `TreeSpace`. Excessive nesting (over 512 levels) is rejected.
 These limits apply at the `TreeSpace` input boundary, before Curupixá computes
 the distances. Any copy expansion happens internally after parsing.
 
-### `TreeAnalysis(references)`
+### `TreeAnalysis(references, *, context=None)`
 
 Accept a `TreeSpace` or Newick string and retain the reference panel for reuse.
 
@@ -53,6 +74,7 @@ analysis.compare(
     gene_to_species=None,
     aggregation="min",
     copy_expansion=False,
+    context=None,
 )
 ```
 
@@ -60,6 +82,11 @@ analysis.compare(
 Returns a dictionary keyed by metric name; each value is an ordered tuple of
 reference scores. `gene_to_species` maps unique gene-copy labels to reference
 species labels. With no mapping the label itself identifies the species.
+
+The context passed to `compare` takes precedence over the analysis context,
+followed by the contexts retained by the references and the gene tree. The
+selected context applies to native parsing and distance calculations in that
+comparison.
 
 | Metric | Definition | Applicable data |
 | --- | --- | --- |
@@ -107,27 +134,32 @@ are **not** `phangorn`'s sum-of-lengths normalization of the raw wRF score.
 Both raw and normalized scores can be useful; record which was used. Neither
 normalization corrects for inference bias, taxon sampling, or nonuniform rates.
 
-### `analyze_files(paths, references, output=None, ...)`
+### `analyze_files(paths, references, output=None, ..., context=None)`
 
 Read exactly one Newick tree from each path, reuse one reference object, and
 return rows with fields `family`, `reference`, `metric`, and `value`. Supply
 `output` to write a TSV. Reference indices are 1-based. The `topology` metric is
 expanded into named rows `duplication`, `loss`, `deep_coalescence`, `rf`, `hdist`,
 and `spr`. Metric selection, normalization, mapping, aggregation, and
-`copy_expansion` follow `TreeAnalysis.compare`. Errors identify the relevant input file.
+`copy_expansion` follow `TreeAnalysis.compare`. Use `context=` for all families
+in the batch, including when `references` is an existing `TreeAnalysis`.
+Errors identify the relevant input file.
 Use deterministic path order and retain reference/input files alongside output.
 
-### `generate_references(species, count=20, n_spr=1, seed=0, branch_length=None)`
+### `generate_references(species, count=20, n_spr=1, seed=0, branch_length=None, *, context=None)`
 
 Create a native reference panel with the supplied species labels and SPR
-generation parameters, without spawning a standalone executable. A positive
-seed is reproducible; zero chooses native random initialization. Supply at least
+generation parameters, without spawning a standalone executable. Each call
+uses its own Curupixá random stream. A positive seed reproduces a panel within
+this implementation, and zero chooses native random initialization. Use the
+recorded software revision to regenerate panels from analyses that used the
+historical random generator. Supply at least
 four unique, simple species labels. The initial tree counts toward `count`, and
 the chain can revisit a topology. Generated trees
 have unit unrooted edge lengths by default; the two edges incident to the
 artificial degree-two root are each half a unit. Supplying `branch_length`
 scales all these synthetic edge lengths. Lengths are not estimated from data
-by reference generation.
+by reference generation. The returned `TreeSpace` retains the supplied context.
 
 ## Native numerical interface
 
@@ -136,7 +168,7 @@ For callers working directly with native objects:
 ```python
 from treesignal import from_tree_spaces_lengths
 
-values = from_tree_spaces_lengths(gene, references, normalize=False, copy_mapping=None)
+values = from_tree_spaces_lengths(gene, references, normalize=False, copy_mapping=None, context=None)
 ```
 
 Supply a `TreeSpace` for the gene tree and another for the reference panel. The
@@ -154,10 +186,28 @@ selected coordinates and each split vector by its own induced tree length.
 
 `from_tree_spaces`, `from_tree_spaces_rescale`, and
 `from_tree_spaces_pvalue` preserve the established topology-only interfaces.
-Their input is native `TreeSpace` objects. `fromtrees*` in
-`treesignal._treesignalc` accepts strings for older callers. `TreeSignal` and
-the low-level legacy Python helpers remain available after installing
-`treesignal[legacy]`.
+Their input is native `TreeSpace` objects. The native `generate_tree_space`,
+the `from_tree_spaces*` functions and the legacy native `fromtrees*` functions
+accept keyword-only `context=`. `TreeSignal` and the low-level legacy native
+wrappers also accept it after installing `treesignal[legacy]`.
+
+## C library
+
+Include `genefam_context.h` for the status-returning C comparisons.
+`genefam_compare_topology_spaces_with_context`,
+`genefam_compare_topology_spaces_pvalue_with_context`, and
+`genefam_compare_length_spaces_with_context` accept parsed tree spaces and an
+optional Curupixá runtime. Create a runtime with `crpx_global_init`, configure
+its log level or destination with Curupixá, and call `crpx_global_finalise`
+after all calls using it have finished. The comparisons log through that runtime
+when supplied. Pass `NULL` for a silent comparison.
+
+Check the returned `crpx_status` and release successful score arrays with
+`free`. For topology scores, `CRPX_OK` with `comparable == 0` indicates
+insufficient taxon coverage, and the scores are `-1`. Concurrent comparisons
+can read the same parsed tree spaces. Keep the spaces alive and leave them
+unchanged until the comparisons finish. Some allocations in the legacy
+topology and approximate SPR workspaces can still exit on out-of-memory errors.
 
 ## Command line
 

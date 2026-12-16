@@ -5,6 +5,7 @@ and helpers are imported lazily so existing callers retain their public names.
 """
 
 from ._treesignalc import (
+    Context,
     TreeSpace,
     from_tree_spaces,
     from_tree_spaces_lengths,
@@ -25,6 +26,7 @@ _LEGACY_UTILS = {
 }
 
 __all__ = [
+    "Context",
     "TreeSpace",
     "from_tree_spaces",
     "from_tree_spaces_lengths",

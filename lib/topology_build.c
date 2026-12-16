@@ -13,6 +13,7 @@
  */
 
 #include "topology_build.h"
+#include "curupixa_bridge.h"
 
 /*! \brief create internal node with given children (children coalesce into parent node) */
 void create_parent_node_from_children (topology tree, int parent, int lchild, int rchild);
@@ -20,7 +21,33 @@ void create_parent_node_from_children (topology tree, int parent, int lchild, in
 bool topology_apply_shortspr_weighted_subtree (topology tree, topol_node lca, double *prob, double scale, bool update_done);
 
 void
+genefam_init_tree_rng (crpx_rng_stream *rng, uint64_t seed)
+{
+  if (!seed && crpx_generate_bytesized_random_seeds_from_cpu (NULL, &seed, sizeof (seed)) != sizeof (seed))
+    seed = biomcmc_rng_get_initial_seed ();
+  crpx_rng_stream_init (rng, seed, 0);
+}
+
+/* NULL is used only by the existing standalone C entry points, which have
+ * historically drawn from the stream the caller initialized. */
+static uint32_t
+topology_random_index (crpx_rng_stream *rng, uint32_t bound)
+{
+  if (!rng) return biomcmc_rng_unif_int (bound);
+  uint64_t index;
+  crpx_status status = crpx_rng_stream_range (rng, bound, &index);
+  if (status != CRPX_OK) biomcmc_error ("Cannot draw a topology index: %s", crpx_status_string (status));
+  return (uint32_t) index;
+}
+
+void
 randomize_topology (topology tree)
+{
+  genefam_randomize_topology (tree, NULL);
+}
+
+void
+genefam_randomize_topology (topology tree, crpx_rng_stream *rng)
 { 
   int i, lchild, rchild, parent = tree->nleaves, *idx = tree->index, n_idx = tree->nleaves;
 
@@ -30,10 +57,10 @@ randomize_topology (topology tree)
   for (i=0; i < n_idx; i++) idx[i] = i;
 
   while (n_idx > 2) { /* draw two nodes to be connected (like star-topology refinement) */
-    i = biomcmc_rng_unif_int (n_idx);
+    i = topology_random_index (rng, n_idx);
     rchild = idx[i];
     idx[i] = idx[--n_idx]; /* avoid replacement */
-    i = biomcmc_rng_unif_int (n_idx);
+    i = topology_random_index (rng, n_idx);
     lchild = idx[i];
     idx[i] = parent; /* new node we are about to create (available to sampling on next iteration) */
     create_parent_node_from_children (tree, parent, lchild, rchild);
@@ -46,7 +73,7 @@ randomize_topology (topology tree)
   tree->root->up = NULL;
 
   update_topology_sisters   (tree);
-  topology_apply_spr_unrooted (tree, false); // for some reason the above function does not sample uniformly from unrooted
+  genefam_topology_apply_spr_unrooted (tree, false, rng); // for some reason the above function does not sample uniformly from unrooted
 }
 
 void
@@ -654,6 +681,12 @@ topology_apply_spr (topology tree, bool update_done)
 
 void
 topology_apply_spr_unrooted (topology tree, bool update_done)
+{
+  genefam_topology_apply_spr_unrooted (tree, update_done, NULL);
+}
+
+void
+genefam_topology_apply_spr_unrooted (topology tree, bool update_done, crpx_rng_stream *rng)
 { /* neglects root node and applies SPR that changes eq. unrooted topology */
   int i, n1, n2, *valid = tree->index, *invalid, *regraft, n_valid = 0, n_invalid = 0, n_regraft = 0;
 
@@ -665,7 +698,7 @@ topology_apply_spr_unrooted (topology tree, bool update_done)
     if (!tree->root->right->internal) { /* (((a,b),c),d) --> a or b regrafted to d (OR,equiv, regrafted to c) */
       valid[n_valid++] = tree->root->left->left->left->id; 
       valid[n_valid++] = tree->root->left->left->right->id;
-      n1 = valid[ biomcmc_rng_unif_int (n_valid) ]; /* draw prune node */
+      n1 = valid[topology_random_index (rng, n_valid)]; /* draw prune node */
       apply_spr_at_nodes_notLCAprune (tree, tree->nodelist[n1], tree->root->right, update_done);
       update_topology_traversal (tree);
       return;
@@ -673,7 +706,7 @@ topology_apply_spr_unrooted (topology tree, bool update_done)
     else { /* ((a,b),(c,d)) --> a or b regrafted to c (again, since it's unrooted, it's equiv to regrafting to d) */
       valid[n_valid++] = tree->root->left->left->id; 
       valid[n_valid++] = tree->root->left->right->id;
-      n1 = valid[ biomcmc_rng_unif_int (n_valid) ]; /* draw prune node */
+      n1 = valid[topology_random_index (rng, n_valid)]; /* draw prune node */
       apply_spr_at_nodes_notLCAprune (tree, tree->nodelist[n1], tree->root->right->left, update_done);
       update_topology_traversal (tree);
       return;
@@ -681,7 +714,7 @@ topology_apply_spr_unrooted (topology tree, bool update_done)
   }
   /* all nodes except root are eligible prune nodes */
   for (i = 0; i < tree->nnodes; i++) if (i != tree->root->id) valid[n_valid++] = i;
-  n1 = valid[ biomcmc_rng_unif_int (n_valid) ]; /* draw prune node */
+  n1 = valid[topology_random_index (rng, n_valid)]; /* draw prune node */
 
   /* tree->index has (4*nleaves) = (2*nnodes + 2) elements so we're safe since n_valid <= nnodes */
   invalid = tree->index + n_valid; /* invalid[] vector points to after last element of valid[] */
@@ -712,7 +745,7 @@ topology_apply_spr_unrooted (topology tree, bool update_done)
     else regraft[n_regraft++] = i;
   }
 
-  n2 = regraft[ biomcmc_rng_unif_int (n_regraft) ]; /* regraft node (here valid[] already has idx in postorder) */
+  n2 = regraft[topology_random_index (rng, n_regraft)]; /* regraft node (here valid[] already has idx in postorder) */
 
   /* this wrapper function will decide if prune node is LCA or not of regraft */
   apply_spr_at_nodes (tree, tree->nodelist[n1], tree->nodelist[n2], update_done);

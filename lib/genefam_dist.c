@@ -11,22 +11,20 @@
  * details (file "COPYING" or http://www.gnu.org/copyleft/gpl.html).
  */
 
-#include "genefam_dist.h"
+#include "genefam_context.h"
 #include "curupixa_bridge.h"
 #include <float.h>
 #include <limits.h>
 #define NDISTS 6
 
-/*! \brief calculate distances between gene tree and collection of sptrees, and storing into newly allocated distances[] */ 
-bool generate_output_distances (topology_space gtree, topology_space stree, double **distances, int *n, bool rescale);
-/*! \brief calculate distances between gene tree and random sptrees, accumulating into previously allocated pvalues[] */ 
-int update_randomized_distances (topology gtree, topology stree, int n_obs, double *obs_dist, int *pvalues, int n_reps, double *maxdist);
+static crpx_status collect_topology_scores (topology gene, topology_space species, bool rescale,
+                                           double **output, int *length, bool *comparable);
+static crpx_status update_randomized_distances (topology gene, topology species, int n_obs,
+                                                const double *observed, int *pvalues, int n_reps, double *bounds);
 /*! \brief defines upper bound for all distances based on theory, not empirical as p-value above */
 bool calculate_max_distances (topology gt, double *maxd, splitset split);
 /*! \brief copy a topology for calculations which mutate reconciliation or tree state */
 static topology copy_topology_for_calculation (topology source);
-/*! \brief wrap a copied topology in a minimal owning topology space */
-static topology_space new_calculation_tree_space (topology source);
 
 /* Create a Curupixá tree in parent-first order. For an induced tree, keep
  * the paths between selected leaves, dropping edges outside those paths.
@@ -343,17 +341,19 @@ done:
   return status;
 }
 
-static int
-length_distances (topology_space gene, topology_space species, const int *mapping, bool normalize, double **output)
+crpx_status
+genefam_compare_length_spaces (topology_space gene, topology_space species, const int *mapping, bool normalize,
+                               double **output, int *length)
 {
-  if (!output) return 0;
+  if (!output || !length) return CRPX_ERROR_INVALID_ARGUMENT;
   *output = NULL;
-  if (!gene || !species || !gene->ndistinct || !species->ndistinct) return 0;
+  *length = 0;
+  if (!gene || !species || !gene->ndistinct || !species->ndistinct) return CRPX_ERROR_INVALID_ARGUMENT;
   topology first = gene->distinct[0];
-  if (!first->blength) return 0;
-  for (int i = 0; i < species->ndistinct; i++) if (!species->distinct[i]->blength) return 0;
+  if (!first->blength) return CRPX_ERROR_NOT_FOUND;
+  for (int i = 0; i < species->ndistinct; i++) if (!species->distinct[i]->blength) return CRPX_ERROR_NOT_FOUND;
   if (species->ndistinct > INT_MAX / 3 ||
-      (size_t)species->ndistinct > SIZE_MAX / 3 / sizeof (double)) return -1;
+      (size_t)species->ndistinct > SIZE_MAX / 3 / sizeof (double)) return CRPX_ERROR_OVERFLOW;
 
   int *gene_ids = malloc ((size_t)first->nleaves * sizeof (*gene_ids));
   int *species_ids = malloc ((size_t)first->nleaves * sizeof (*species_ids));
@@ -367,7 +367,7 @@ length_distances (topology_space gene, topology_space species, const int *mappin
 
   size_t common = 0, represented = 0;
   for (int i = 0; i < first->nleaves; i++) {
-    int j = mapping ? mapping[i] : lookup_hashtable (species->taxlabel_hash, first->taxlabel->string[i]);
+    int j = mapping ? mapping[i] : lookup_hashtable_const (species->taxlabel_hash, first->taxlabel->string[i]);
     if ((mapping && j < -1) || j >= species_count) { status = CRPX_ERROR_INVALID_ARGUMENT; goto done; }
     if (j < 0) continue;
     gene_keep[i] = true;
@@ -395,6 +395,7 @@ length_distances (topology_space gene, topology_space species, const int *mappin
     if (status != CRPX_OK) goto done;
   }
   *output = values;
+  *length = 3 * species->ndistinct;
   values = NULL;
 done:
   release_length_tree (&gene_tree);
@@ -403,7 +404,15 @@ done:
   free (species_ids);
   free (gene_keep);
   free (species_keep);
-  if (status == CRPX_OK) return 3 * species->ndistinct;
+  return status;
+}
+
+static int
+length_distances (topology_space gene, topology_space species, const int *mapping, bool normalize, double **output)
+{
+  int length;
+  crpx_status status = genefam_compare_length_spaces (gene, species, mapping, normalize, output, &length);
+  if (status == CRPX_OK) return length;
   return status == CRPX_ERROR_INVALID_ARGUMENT || status == CRPX_ERROR_NOT_FOUND ? 0 : -1;
 }
 
@@ -427,6 +436,7 @@ genefam_module_generate_tree_space (int nleaves, int count, int nspr, unsigned l
   int i, j;
   char label[40];
   topology current, copy;
+  crpx_rng_stream rng;
   topology_space space = new_topology_space ();
 
   space->taxlabel = new_char_vector (nleaves);
@@ -436,11 +446,11 @@ genefam_module_generate_tree_space (int nleaves, int count, int nspr, unsigned l
     char_vector_add_string_at_position (space->taxlabel, label, i);
     insert_hashtable (space->taxlabel_hash, space->taxlabel->string[i], i);
   }
-  biomcmc_random_number_init (seed);
+  genefam_init_tree_rng (&rng, seed);
   current = new_topology (nleaves);
-  randomize_topology (current);
+  genefam_randomize_topology (current, &rng);
   for (i = 0; i < count; i++) {
-    if (i) for (j = 0; j < nspr; j++) topology_apply_spr_unrooted (current, false);
+    if (i) for (j = 0; j < nspr; j++) genefam_topology_apply_spr_unrooted (current, false, &rng);
     copy = copy_topology_for_calculation (current);
     copy->taxlabel = space->taxlabel;
     space->taxlabel->ref_counter++;
@@ -452,7 +462,6 @@ genefam_module_generate_tree_space (int nleaves, int count, int nspr, unsigned l
   }
   space->has_branch_lengths = true;
   del_topology (current);
-  biomcmc_random_number_finalize ();
   return space;
 }
 
@@ -482,48 +491,64 @@ copy_topology_for_calculation (topology source)
   topology copy = new_topology (source->nleaves);
   copy_topology_from_topology (copy, source);
   if (source->taxlabel) {
-    copy->taxlabel = source->taxlabel;
-    copy->taxlabel->ref_counter++;
+    char_vector labels = source->taxlabel;
+    copy->taxlabel = new_char_vector (labels->nstrings);
+    for (int i = 0; i < labels->nstrings; i++) {
+      size_t length = strlen (labels->string[i]);
+      size_t capacity = length > labels->nchars[i] ? length : labels->nchars[i];
+      copy->taxlabel->string[i] = biomcmc_realloc (copy->taxlabel->string[i], capacity + 1);
+      memcpy (copy->taxlabel->string[i], labels->string[i], length + 1);
+      copy->taxlabel->nchars[i] = labels->nchars[i];
+    }
+    copy->taxlabel->next_avail = labels->next_avail;
   }
   return copy;
 }
 
-static topology_space
-new_calculation_tree_space (topology source)
+crpx_status
+genefam_compare_topology_spaces (topology_space gene, topology_space species, bool rescale,
+                                 double **output, int *length, bool *comparable)
 {
-  topology_space working = new_topology_space ();
-  working->ndistinct = working->ntrees = 1;
-  working->distinct = (topology*) biomcmc_malloc (sizeof (topology));
-  working->tree = (topology*) biomcmc_malloc (sizeof (topology));
-  working->distinct[0] = copy_topology_for_calculation (source);
-  working->tree[0] = working->distinct[0];
-  return working;
+  if (!output || !length || !comparable) return CRPX_ERROR_INVALID_ARGUMENT;
+  *output = NULL;
+  *length = 0;
+  *comparable = false;
+  if (!gene || !species || gene->ndistinct < 1 || species->ndistinct < 1 ||
+      !gene->distinct || !gene->distinct[0] || !species->distinct || !species->distinct[0])
+    return CRPX_ERROR_INVALID_ARGUMENT;
+  topology working_gene = copy_topology_for_calculation (gene->distinct[0]);
+  crpx_status status = collect_topology_scores (working_gene, species, rescale, output, length, comparable);
+  del_topology (working_gene);
+  return status;
+}
+
+static int
+legacy_topology_result (crpx_status status, int length, bool comparable)
+{
+  if (status == CRPX_ERROR_INVALID_ARGUMENT) return 0;
+  if (status != CRPX_OK)
+    biomcmc_error ("Gene/species topology comparison failed: %s", crpx_status_string (status));
+  if (!comparable)
+    fprintf (stderr, "WARNING: one of the trees is too small, or they do not have enough species in common; setting whole spectrum to '-1'\n");
+  return length;
 }
 
 int
-genefam_module_treesignal_from_topology_spaces (topology_space genetree, topology_space sptree, double **output_distances)
+genefam_module_treesignal_from_topology_spaces (topology_space gene, topology_space species, double **output)
 {
-  int n_output = 0;
-  topology_space working_gene;
-
-  if ((!genetree) || (!sptree) || (genetree->ndistinct < 1) || (sptree->ndistinct < 1)) return 0;
-  working_gene = new_calculation_tree_space (genetree->distinct[0]);
-  generate_output_distances (working_gene, sptree, output_distances, &n_output, false);
-  del_topology_space (working_gene);
-  return n_output;
+  int length = 0;
+  bool comparable = false;
+  crpx_status status = genefam_compare_topology_spaces (gene, species, false, output, &length, &comparable);
+  return legacy_topology_result (status, length, comparable);
 }
 
 int
-genefam_module_treesignal_from_topology_spaces_rescale (topology_space genetree, topology_space sptree, double **output_distances)
+genefam_module_treesignal_from_topology_spaces_rescale (topology_space gene, topology_space species, double **output)
 {
-  int n_output = 0;
-  topology_space working_gene;
-
-  if ((!genetree) || (!sptree) || (genetree->ndistinct < 1) || (sptree->ndistinct < 1)) return 0;
-  working_gene = new_calculation_tree_space (genetree->distinct[0]);
-  generate_output_distances (working_gene, sptree, output_distances, &n_output, true);
-  del_topology_space (working_gene);
-  return n_output;
+  int length = 0;
+  bool comparable = false;
+  crpx_status status = genefam_compare_topology_spaces (gene, species, true, output, &length, &comparable);
+  return legacy_topology_result (status, length, comparable);
 }
 
 int
@@ -564,59 +589,77 @@ genefam_module_treesignal_fromtrees_rescale (const char *gtree_str, const char *
   return n_output;
 }
 
-int
-genefam_module_treesignal_from_topology_spaces_pvalue (topology_space genetree, topology_space sptree, int n_reps, double **output_distances)
+crpx_status
+genefam_compare_topology_spaces_pvalue (topology_space gene, topology_space species, int n_reps,
+                                        double **output, int *length, bool *comparable)
 {
-  int n_output = 0, i, j, k, *pvalues, n_samples = 0;
-  double *obs_distances = NULL;
-  double dist_bounds[2 * NDISTS]; // min and max values (first and last values, respect.)
-  bool valid_trees = true;
-  topology_space working_gene;
-  topology working_species;
+  if (!output || !length || !comparable) return CRPX_ERROR_INVALID_ARGUMENT;
+  *output = NULL;
+  *length = 0;
+  *comparable = false;
+  if (!gene || !species || gene->ndistinct < 1 || species->ndistinct < 1 || n_reps < 0 ||
+      !gene->distinct || !gene->distinct[0] || !species->distinct || !species->distinct[0])
+    return CRPX_ERROR_INVALID_ARGUMENT;
+  if (species->ndistinct > INT_MAX / (2 * NDISTS) ||
+      (size_t) species->ndistinct > SIZE_MAX / (2 * NDISTS) / sizeof (double) ||
+      n_reps > INT_MAX - (species->ndistinct - 1)) return CRPX_ERROR_OVERFLOW;
 
-  if ((!genetree) || (!sptree) || (genetree->ndistinct < 1) || (sptree->ndistinct < 1)) return 0;
-  working_gene = new_calculation_tree_space (genetree->distinct[0]);
-  working_species = copy_topology_for_calculation (sptree->distinct[0]);
+  double *observed = NULL, *values = NULL;
+  int *pvalues = NULL, count = 0;
+  bool valid;
+  topology working_species = NULL, working_gene = copy_topology_for_calculation (gene->distinct[0]);
+  crpx_status status = collect_topology_scores (working_gene, species, false, &observed, &count, &valid);
+  if (status != CRPX_OK) goto done;
 
-  valid_trees = generate_output_distances (working_gene, sptree, &obs_distances, &n_output, false);
-  *output_distances = (double*) biomcmc_malloc (sizeof (double) * 2 * n_output); /* pointer used (and freed) by calling function */
-  if (! valid_trees) { // exit now, returning bogus vector 
-    for (i=0; i < 2 * n_output; i++) (*output_distances)[i] = -1.;
-    if (obs_distances) free (obs_distances);
-    del_topology (working_species);
-    del_topology_space (working_gene);
-    return 2 * n_output;
+  values = malloc ((size_t) count * 2 * sizeof (*values));
+  if (!values) { status = CRPX_ERROR_ALLOCATION; goto done; }
+  if (!valid) {
+    for (int i = 0; i < 2 * count; i++) values[i] = -1.;
+  } else {
+    pvalues = calloc ((size_t) count, sizeof (*pvalues));
+    if (!pvalues) { status = CRPX_ERROR_ALLOCATION; goto done; }
+    working_species = copy_topology_for_calculation (species->distinct[0]);
+    double bounds[2 * NDISTS];
+    for (int k = 0; k < NDISTS; k++) bounds[k] = bounds[k + NDISTS] = observed[k];
+    for (int i = 1; i < species->ndistinct; i++) for (int k = 0; k < NDISTS; k++) {
+      double value = observed[NDISTS * i + k];
+      if (value < bounds[k]) bounds[k] = value;
+      if (value > bounds[NDISTS + k]) bounds[NDISTS + k] = value;
+    }
+
+    status = update_randomized_distances (working_gene, working_species, species->ndistinct,
+                                          observed, pvalues, n_reps, bounds);
+    if (status != CRPX_OK) goto done;
+    int samples = species->ndistinct - 1 + n_reps;
+    for (int i = 0; i < count; i++) values[i] = (double) pvalues[i] / samples;
+
+    /* Keep the legacy convention for metrics with a constant observed range. */
+    for (int k = 0; k < NDISTS; k++)
+      if (bounds[NDISTS + k] - bounds[k] < 0.00001) bounds[k] = -1.;
+    for (int i = 0; i < species->ndistinct; i++) for (int k = 0; k < NDISTS; k++)
+      values[count + NDISTS * i + k] = (observed[NDISTS * i + k] - bounds[k]) / (bounds[NDISTS + k] - bounds[k]);
   }
+  *output = values;
+  *length = 2 * count;
+  *comparable = valid;
+  values = NULL;
+done:
+  if (working_species) del_topology (working_species);
+  del_topology (working_gene);
+  free (pvalues);
+  free (observed);
+  free (values);
+  return status;
+}
 
-  pvalues = (int*) biomcmc_malloc (sizeof (int) * n_output); /* for openMP this should be a 2D matrix */
-  biomcmc_random_number_init(0ULL);
-
-  for (i=0; i < n_output; i++) pvalues[i] = 0;
-  for (i=0; i < sptree->ndistinct; i++) for (j=0; j < sptree->ndistinct; j++) for (k=0; k < NDISTS; k++) 
-    if ((i != j ) && (obs_distances[NDISTS*j + k] >= obs_distances[NDISTS*i + k])) pvalues[NDISTS*j + k]++;
-
-  for (k=0; k < NDISTS; k++) dist_bounds[k] = dist_bounds[k + NDISTS] = obs_distances[k]; // initial values for min and max
-  for (i=1; i < sptree->ndistinct; i++) for (k=0; k < NDISTS; k++) {
-    if (dist_bounds[k] > obs_distances[NDISTS*i + k]) dist_bounds[k] = obs_distances[NDISTS*i + k]; // min 
-    if (dist_bounds[NDISTS+k] < obs_distances[NDISTS*i + k]) dist_bounds[NDISTS+k] = obs_distances[NDISTS*i + k]; // max
-  }
-
-  n_samples = sptree->ndistinct - 1; /* number of comparisons per tree, for calculating p-value */
-  n_samples += update_randomized_distances (working_gene->distinct[0], working_species, sptree->ndistinct, obs_distances, pvalues, n_reps, dist_bounds);
-  for (i=0; i < n_output; i++) (*output_distances)[i] = ((double)pvalues[i])/(double)(n_samples); /* first trees X NDISTS are p-values */
-
-  /* second half of output vector has tree-distance pairs, scaled to min and max observed values */
-  for (k=0; k < NDISTS; k++) if (dist_bounds[NDISTS+k] - dist_bounds[k] < 0.00001) dist_bounds[k] = -1.; // min==max, then make all values = 1
-  //for (k=0; k < NDISTS; k++) { printf ("%3.0lf %4.0lf | ", dist_bounds[k], dist_bounds[NDISTS+k]); } printf (" bounds::DEBUG \n"); 
-  for (i=0; i < sptree->ndistinct; i++) for (k=0; k < NDISTS; k++) // y = (x-min)/(max-min)
-    (*output_distances)[n_output + NDISTS * i + k] = (obs_distances[NDISTS * i + k] - dist_bounds[k])/(dist_bounds[NDISTS+k] - dist_bounds[k]);
-
-  del_topology (working_species);
-  del_topology_space (working_gene);
-  if (pvalues) free (pvalues);
-  if (obs_distances) free (obs_distances);
-  biomcmc_random_number_finalize(); /* free the global variable */
-  return 2 * n_output;
+int
+genefam_module_treesignal_from_topology_spaces_pvalue (topology_space gene, topology_space species, int n_reps,
+                                                     double **output)
+{
+  int length = 0;
+  bool comparable = false;
+  crpx_status status = genefam_compare_topology_spaces_pvalue (gene, species, n_reps, output, &length, &comparable);
+  return legacy_topology_result (status, length, comparable);
 }
 
 int
@@ -632,73 +675,92 @@ genefam_module_treesignal_fromtrees_pvalue (const char *gtree_str, const char *s
   return n_output;
 }
 
-bool
-generate_output_distances (topology_space gtree, topology_space stree, double **distances, int *n, bool rescale)
+static crpx_status
+topology_pair_scores (topology gene, topology species, splitset workspace, double *scores)
 {
-  int i, j=0;
-  double maxdistance[NDISTS];
-  splitset split;
-
-  *n = stree->ndistinct * NDISTS;
-  (*distances) = (double*) biomcmc_malloc (sizeof (double) * *n);
-
-  split = create_splitset_dSPR_genespecies (gtree->distinct[0], stree->distinct[0]);
-  if (! calculate_max_distances (gtree->distinct[0], maxdistance, split)) { // one of the trees is too small 
-    for (j = 0; j < *n; j++) (*distances)[j] = -1.;
-    fprintf (stderr, "WARNING: one of the trees is too small, or they do not have enough species in common; setting whole spectrum to '-1'\n");
-    del_splitset (split);
-    return false;
-  }
-  //for (j = 0; j < NDISTS; j++) { printf ("%.1lf | ", maxdistance[j]); } printf (" max::DEBUG \n"); 
-
-  for (i=0; i < stree->ndistinct; i++) {
-    //printf ("%d ", i); fflush(stdout);  // ::DEBUG::
-    genefam_gene_tree_reconcile_minima (gtree->distinct[0], stree->distinct[i]);
-    dSPR_gene_species (gtree->distinct[0], stree->distinct[i], split);
-    (*distances)[NDISTS * i + 0] = (double) gtree->distinct[0]->rec->ndups; 
-    (*distances)[NDISTS * i + 1] = (double) gtree->distinct[0]->rec->nloss; 
-    (*distances)[NDISTS * i + 2] = (double) gtree->distinct[0]->rec->ndcos;
-    (*distances)[NDISTS * i + 3] = (double) split->rf;
-    (*distances)[NDISTS * i + 4] = (double) split->hdist;
-    (*distances)[NDISTS * i + 5] = (double) split->spr + split->spr_extra;   // order changed in 2018.08.15 (used to be spr, rf, hdist)
-    if (rescale) for (j = 0; j < NDISTS; j++) (*distances)[NDISTS * i + j] /= maxdistance[j]; 
-  }
-  //printf ("sptrees::DEBUG \n"); 
-  del_splitset (split);
-  // TODO: If sptrees are repeated, we must transform distances[distinct] into distances_new[tree] and then re-map later to avoid repeated computations
-  return true;
+  crpx_status status = genefam_reconcile_minima (gene, species);
+  if (status == CRPX_OK) status = genefam_compare_gene_species_splits (gene, species, workspace);
+  if (status != CRPX_OK) return status;
+  scores[0] = (double) gene->rec->ndups;
+  scores[1] = (double) gene->rec->nloss;
+  scores[2] = (double) gene->rec->ndcos;
+  scores[3] = (double) workspace->rf;
+  scores[4] = (double) workspace->hdist;
+  scores[5] = (double) workspace->spr + workspace->spr_extra;
+  return CRPX_OK;
 }
 
-int
-update_randomized_distances (topology gtree, topology stree, int n_obs, double *obs_dist, int *pvalues, int n_reps, double *bounds)
+static crpx_status
+collect_topology_scores (topology gene, topology_space species, bool rescale,
+                          double **output, int *length, bool *comparable)
 {
-  int i, j, k;
-  splitset split;
-  double tmp_dist[NDISTS];
+  topology first_reference = species->distinct[0];
+  if (gene->nleaves < 2 || !first_reference->taxlabel ||
+      first_reference->nleaves != first_reference->taxlabel->nstrings) return CRPX_ERROR_INVALID_ARGUMENT;
+  for (int i = 0; i < species->ndistinct; i++)
+    if (!species->distinct[i] || species->distinct[i]->nleaves != first_reference->nleaves)
+      return CRPX_ERROR_INVALID_ARGUMENT;
 
-  split = create_splitset_dSPR_genespecies (gtree, stree);
+  int scratch_size = gene->nleaves - 1;
+  int largest_tree = gene->nleaves > first_reference->nleaves ? gene->nleaves : first_reference->nleaves;
+  if (species->ndistinct > INT_MAX / NDISTS ||
+      (size_t) species->ndistinct > SIZE_MAX / NDISTS / sizeof (double) ||
+      scratch_size > INT_MAX / scratch_size ||
+      first_reference->nleaves > (INT_MAX - largest_tree) / 2)
+    return CRPX_ERROR_OVERFLOW;
 
-  for (i=0; i < n_reps; i++) {
-    randomize_topology (gtree); 
-    randomize_topology (stree); 
-    genefam_gene_tree_reconcile_minima (gtree, stree);
-    dSPR_gene_species (gtree, stree, split);
-    tmp_dist[0] = (double) gtree->rec->ndups; 
-    tmp_dist[1] = (double) gtree->rec->nloss; 
-    tmp_dist[2] = (double) gtree->rec->ndcos;
-    tmp_dist[3] = (double) split->rf;
-    tmp_dist[4] = (double) split->hdist;
-    tmp_dist[5] = (double) split->spr + split->spr_extra;
-    /* pvalues[] is freq of distances as low as observed */
-    for (j=0; j < n_obs; j++) for (k=0; k < NDISTS; k++) if (obs_dist[NDISTS*j + k] >= tmp_dist[k]) pvalues[NDISTS*j + k]++;
-    for (k=0; k < NDISTS; k++) {
-      if (bounds[k]        > tmp_dist[k]) bounds[k]        = tmp_dist[k]; 
-      if (bounds[NDISTS+k] < tmp_dist[k]) bounds[NDISTS+k] = tmp_dist[k];
+  crpx_status status = genefam_prepare_comparison_map (gene, first_reference->taxlabel);
+  if (status != CRPX_OK) return status;
+
+  int count = species->ndistinct * NDISTS;
+  double *values = malloc ((size_t) count * sizeof (*values));
+  if (!values) return CRPX_ERROR_ALLOCATION;
+  double maxdistance[NDISTS];
+  splitset workspace = create_splitset_dSPR_genespecies (gene, first_reference);
+  bool valid = calculate_max_distances (gene, maxdistance, workspace);
+  if (!valid) {
+    for (int i = 0; i < count; i++) values[i] = -1.;
+  } else {
+    for (int i = 0; i < species->ndistinct; i++) {
+      double *scores = values + NDISTS * i;
+      status = topology_pair_scores (gene, species->distinct[i], workspace, scores);
+      if (status != CRPX_OK) break;
+      if (rescale) for (int j = 0; j < NDISTS; j++) scores[j] /= maxdistance[j];
     }
   }
+  del_splitset (workspace);
+  if (status == CRPX_OK) {
+    *output = values;
+    *length = count;
+    *comparable = valid;
+  } else free (values);
+  return status;
+}
 
-  del_splitset (split);
-  return n_reps;
+static crpx_status
+update_randomized_distances (topology gene, topology species, int n_obs,
+                             const double *observed, int *pvalues, int n_reps, double *bounds)
+{
+  crpx_rng_stream rng;
+  genefam_init_tree_rng (&rng, 0);
+  splitset workspace = create_splitset_dSPR_genespecies (gene, species);
+  crpx_status status = CRPX_OK;
+
+  for (int i = 0; i < n_reps; i++) {
+    double scores[NDISTS];
+    genefam_randomize_topology (gene, &rng);
+    genefam_randomize_topology (species, &rng);
+    status = topology_pair_scores (gene, species, workspace, scores);
+    if (status != CRPX_OK) break;
+    for (int j = 0; j < n_obs; j++) for (int k = 0; k < NDISTS; k++)
+      if (observed[NDISTS * j + k] >= scores[k]) pvalues[NDISTS * j + k]++;
+    for (int k = 0; k < NDISTS; k++) {
+      if (bounds[k] > scores[k]) bounds[k] = scores[k];
+      if (bounds[NDISTS + k] < scores[k]) bounds[NDISTS + k] = scores[k];
+    }
+  }
+  del_splitset (workspace);
+  return status;
 }
 
 bool
@@ -728,8 +790,9 @@ genefam_module_randomise_trees_with_spr (const char *splist_str, int n_copies, i
   int n_strees, i, j, k;
   size_t  new_str_size;
   char *s, *output_tree_string;
+  crpx_rng_stream rng;
 
-  biomcmc_random_number_init(0ULL);
+  genefam_init_tree_rng (&rng, 0);
   strees = genefam_module_parse_newick_trees (splist_str, true);
   n_strees = strees->ndistinct;
 
@@ -739,7 +802,7 @@ genefam_module_randomise_trees_with_spr (const char *splist_str, int n_copies, i
     randtree->taxlabel = strees->taxlabel; /* taxlabel is shared among all topologies */
     strees->taxlabel->ref_counter++;    /* since it is shared, it cannot be deleted if still in use */
 
-    for (k = 0; k < n_spr; k++) topology_apply_spr_unrooted (randtree, false); /* SPR that does NOT preserve root location */
+    for (k = 0; k < n_spr; k++) genefam_topology_apply_spr_unrooted (randtree, false, &rng);
     add_topology_to_topology_space_if_distinct (randtree, strees, true); /* 'true' means that different rootings are treated as distinct trees */
   }
 
@@ -757,7 +820,6 @@ genefam_module_randomise_trees_with_spr (const char *splist_str, int n_copies, i
     free (s);
   }
 
-  biomcmc_random_number_finalize(); /* free the global variable */
   del_topology_space (strees);
 
   return output_tree_string;
@@ -771,16 +833,17 @@ genefam_module_generate_spr_trees (int n_leaves, int n_iter, int n_spr)
   int i, j;
   size_t  new_str_size;
   splitset split;
+  crpx_rng_stream rng;
 
   if (n_leaves < 4) n_leaves = 4; 
   if (n_iter < 0) n_iter = 0; 
   if (!n_spr) n_spr = n_leaves - 3; 
-  biomcmc_random_number_init(0ULL);
+  genefam_init_tree_rng (&rng, 0);
   split = new_splitset_dSPR (n_leaves);
   origtree = new_topology (n_leaves);
   randtree = new_topology (n_leaves);
 
-  randomize_topology (randtree);
+  genefam_randomize_topology (randtree, &rng);
   s = topology_to_string_create_name (randtree, NULL); /* second parameter is vector with branch lengths */
   new_str_size = strlen (s) + 2; /* semicolon and terminating NUL */
   output_tree_string = (char*) biomcmc_malloc (new_str_size);
@@ -790,7 +853,7 @@ genefam_module_generate_spr_trees (int n_leaves, int n_iter, int n_spr)
   for (i=0; i < n_iter; i++) {
     copy_topology_from_topology (origtree, randtree);
     do {
-      for (j = 0; j < n_spr; j++) topology_apply_spr_unrooted (randtree, false);
+      for (j = 0; j < n_spr; j++) genefam_topology_apply_spr_unrooted (randtree, false, &rng);
     } while (topology_is_equal_unrooted (origtree, randtree, split, false));
     /* add random tree to list (string) */
     size_t current_size = strlen (output_tree_string);
@@ -801,10 +864,56 @@ genefam_module_generate_spr_trees (int n_leaves, int n_iter, int n_spr)
     free (s);
   }
 
-  biomcmc_random_number_finalize(); /* free the global variable */
   del_topology (randtree);
   del_topology (origtree);
   del_splitset (split);
 
   return output_tree_string;
+}
+
+static crpx_status
+report_comparison (crpx_global_t context, const char *metric, crpx_status status, bool comparable)
+{
+  if (!context) return status;
+  if (status != CRPX_OK)
+    crpx_logger_error (context, "%s failed: %s", metric, crpx_status_string (status));
+  else if (!comparable)
+    crpx_logger_warning (context, "Insufficient species or usable splits for %s; returning -1 scores", metric);
+  else crpx_logger_info (context, "Calculated %s", metric);
+  return status;
+}
+
+crpx_status
+genefam_compare_topology_spaces_with_context (topology_space gene, topology_space species, int rescale,
+                                             crpx_global_t context, double **output, int *length, int *comparable)
+{
+  bool eligible = false;
+  crpx_status status = genefam_compare_topology_spaces (gene, species, rescale != 0, output, length, &eligible);
+  if (comparable) *comparable = eligible;
+  return report_comparison (context, "topology distances", status, eligible);
+}
+
+crpx_status
+genefam_compare_topology_spaces_pvalue_with_context (topology_space gene, topology_space species, int n_reps,
+                                                    crpx_global_t context, double **output, int *length,
+                                                    int *comparable)
+{
+  if (n_reps <= 0) {
+    if (output) *output = NULL;
+    if (length) *length = 0;
+    if (comparable) *comparable = 0;
+    return report_comparison (context, "topology p-values", CRPX_ERROR_INVALID_ARGUMENT, false);
+  }
+  bool eligible = false;
+  crpx_status status = genefam_compare_topology_spaces_pvalue (gene, species, n_reps, output, length, &eligible);
+  if (comparable) *comparable = eligible;
+  return report_comparison (context, "topology p-values", status, eligible);
+}
+
+crpx_status
+genefam_compare_length_spaces_with_context (topology_space gene, topology_space species, const int *mapping,
+                                           int normalize, crpx_global_t context, double **output, int *length)
+{
+  crpx_status status = genefam_compare_length_spaces (gene, species, mapping, normalize != 0, output, length);
+  return report_comparison (context, "branch-length distances", status, true);
 }

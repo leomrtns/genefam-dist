@@ -314,16 +314,16 @@ legacy_split_assignment_cost (const crpx_splitset *gene, const crpx_splitset *sp
   if (count < 2 || !rows || !columns) return CRPX_OK;
   if (count > SIZE_MAX / count / sizeof (double)) return CRPX_ERROR_OVERFLOW;
 
-  const struct crpx_bipartition_struct **left = biomcmc_malloc (rows * sizeof (*left));
-  const struct crpx_bipartition_struct **right = biomcmc_malloc (columns * sizeof (*right));
-  bool *matched = biomcmc_malloc (species_count * sizeof (*matched));
-  size_t *assignment = biomcmc_malloc (count * sizeof (*assignment));
-  double *costs = biomcmc_malloc (count * count * sizeof (*costs));
+  const struct crpx_bipartition_struct **left = malloc (rows * sizeof (*left));
+  const struct crpx_bipartition_struct **right = malloc (columns * sizeof (*right));
+  bool *matched = calloc (species_count, sizeof (*matched));
+  size_t *assignment = malloc (count * sizeof (*assignment));
+  double *costs = calloc (count * count, sizeof (*costs));
   crpx_bipartition_t difference = NULL;
-  crpx_status status = crpx_bipartition_new (taxa, &difference);
+  crpx_status status = CRPX_ERROR_ALLOCATION;
+  if (!left || !right || !matched || !assignment || !costs) goto done;
+  status = crpx_bipartition_new (taxa, &difference);
   if (status != CRPX_OK) goto done;
-  memset (matched, 0, species_count * sizeof (*matched));
-  memset (costs, 0, count * count * sizeof (*costs));
   size_t i, j, li = 0, ri = 0;
   for (i = 0; i < gene_count; i++) {
     const struct crpx_bipartition_struct *candidate = crpx_splitset_get (gene, i);
@@ -357,7 +357,7 @@ done:
   return status;
 }
 
-static void
+static crpx_status
 curupixa_full_split_scores (topology first, topology second, const int *gene_to_species,
                             splitset split, bool rf_only)
 {
@@ -365,20 +365,36 @@ curupixa_full_split_scores (topology first, topology second, const int *gene_to_
   crpx_node_id *a_ids = NULL, *b_ids = NULL, *b_tips = NULL;
   crpx_splitset *a_splits = NULL, *b_splits = NULL;
   size_t taxa = (size_t) first->nleaves, rf = 0;
+  int hdist = 0;
+  if (gene_to_species) {
+    if (taxa > SIZE_MAX / sizeof (*b_tips)) return CRPX_ERROR_OVERFLOW;
+    for (size_t i = 0; i < taxa; i++)
+      if (gene_to_species[i] < 0 || gene_to_species[i] >= second->nleaves)
+        return CRPX_ERROR_OUT_OF_RANGE;
+  } else if (first->nleaves != second->nleaves) return CRPX_ERROR_INVALID_ARGUMENT;
+
   crpx_status status = genefam_topology_shape_to_crupixa (first, &a, &a_ids);
   if (status == CRPX_OK) status = genefam_topology_shape_to_crupixa (second, &b, &b_ids);
   if (status == CRPX_OK) status = crpx_splitset_from_tree (a, a_ids, taxa, &a_splits);
   if (status == CRPX_OK) {
     if (gene_to_species) {
-      b_tips = biomcmc_malloc (taxa * sizeof (*b_tips));
+      b_tips = malloc (taxa * sizeof (*b_tips));
+      if (!b_tips) { status = CRPX_ERROR_ALLOCATION; goto done; }
       for (size_t i = 0; i < taxa; i++) b_tips[i] = b_ids[gene_to_species[i]];
     }
     status = crpx_splitset_from_tree (b, b_tips ? b_tips : b_ids, taxa, &b_splits);
   }
   if (status == CRPX_OK) status = crpx_splitset_compare (a_splits, b_splits, &rf, NULL);
-  split->hdist = 0;
   if (status == CRPX_OK && !rf_only)
-    status = legacy_split_assignment_cost (a_splits, b_splits, rf, &split->hdist);
+    status = legacy_split_assignment_cost (a_splits, b_splits, rf, &hdist);
+  if (status == CRPX_OK) {
+    if (rf > INT_MAX) status = CRPX_ERROR_OVERFLOW;
+    else {
+      split->rf = (int) rf;
+      split->hdist = split->hdist_reduced = hdist;
+    }
+  }
+done:
   crpx_splitset_free (a_splits);
   crpx_splitset_free (b_splits);
   free (b_tips);
@@ -386,13 +402,10 @@ curupixa_full_split_scores (topology first, topology second, const int *gene_to_
   free (b_ids);
   crpx_tree_free (a);
   crpx_tree_free (b);
-  if (status != CRPX_OK) biomcmc_error ("Curupixa split comparison failed: %s", crpx_status_string (status));
-  if (rf > INT_MAX) biomcmc_error ("RF distance overflows the legacy score");
-  split->rf = (int) rf;
-  split->hdist_reduced = split->hdist;
+  return status;
 }
 
-static void
+static crpx_status
 mapped_full_split_scores (topology gene, topology species, splitset split, bool rf_only)
 {
   /* The historical expansion can retain trivial splits with fewer than three
@@ -400,14 +413,23 @@ mapped_full_split_scores (topology gene, topology species, splitset split, bool 
   if (gene->rec->sp_size < 3) {
     prepare_genetree_sptree_split (gene, species, split);
     rf_hdist_topology_lowlevel (split, rf_only);
-  } else curupixa_full_split_scores (gene, species, gene->rec->sp_id, split, rf_only);
+    return CRPX_OK;
+  }
+  return curupixa_full_split_scores (gene, species, gene->rec->sp_id, split, rf_only);
+}
+
+static void
+require_split_scores (crpx_status status)
+{
+  if (status != CRPX_OK)
+    biomcmc_error ("Curupixa split comparison failed: %s", crpx_status_string (status));
 }
 
 int
 dSPR_topology (topology t1, topology t2, splitset split)
 {
   if (topology_is_equal_unrooted (t1, t2, split, false)) return 0;
-  curupixa_full_split_scores (t1, t2, NULL, split, false);
+  require_split_scores (curupixa_full_split_scores (t1, t2, NULL, split, false));
   return dSPR_topology_lowlevel (split);
 }
 
@@ -415,7 +437,7 @@ int
 dSPR_topology_rf (topology t1, topology t2, splitset split)
 {  // will calculate only RF, not Hdist or Hdist_reduced
   if (topology_is_equal_unrooted (t1, t2, split, false)) return 0;
-  curupixa_full_split_scores (t1, t2, NULL, split, true);
+  require_split_scores (curupixa_full_split_scores (t1, t2, NULL, split, true));
   return split->rf;
 }
 
@@ -423,29 +445,39 @@ int
 dSPR_topology_hdist (topology t1, topology t2, splitset split)
 {
   if (topology_is_equal_unrooted (t1, t2, split, false)) return 0;
-  curupixa_full_split_scores (t1, t2, NULL, split, false);
+  require_split_scores (curupixa_full_split_scores (t1, t2, NULL, split, false));
   return split->hdist;
+}
+
+crpx_status
+genefam_compare_gene_species_splits (topology gene, topology species, splitset split)
+{
+  if (!gene || !species || !split || !gene->rec || !gene->rec->sp_id) return CRPX_ERROR_INVALID_ARGUMENT;
+  crpx_status status = mapped_full_split_scores (gene, species, split, false);
+  if (status != CRPX_OK) return status;
+  prepare_genetree_sptree_split (gene, species, split);
+  dSPR_topology_lowlevel (split);
+  return CRPX_OK;
 }
 
 int
 dSPR_gene_species (topology gene, topology species, splitset split)
 {
-  mapped_full_split_scores (gene, species, split, false);
-  prepare_genetree_sptree_split (gene, species, split);
-  return dSPR_topology_lowlevel (split); // hdist_reduced, spr, spr_extra
+  require_split_scores (genefam_compare_gene_species_splits (gene, species, split));
+  return split->spr;
 }
 
 int
 dSPR_gene_species_rf (topology gene, topology species, splitset split)
 {
-  mapped_full_split_scores (gene, species, split, true);
+  require_split_scores (mapped_full_split_scores (gene, species, split, true));
   return split->rf;
 }
 
 int
 dSPR_gene_species_hdist (topology gene, topology species, splitset split)
 {
-  mapped_full_split_scores (gene, species, split, false);
+  require_split_scores (mapped_full_split_scores (gene, species, split, false));
   return split->hdist;
 }
 
