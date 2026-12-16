@@ -69,6 +69,29 @@ def test_patristic_restricts_to_shared_species():
     assert analysis.compare(gene, metrics="patristic")["patristic"] == pytest.approx((1,))
 
 
+def test_copy_expansion_compares_paralogous_trees_on_shared_species():
+    gene = "((A1:0.5,A2:0.5):0.5,(B1:1,(C1:1,X1:9):0):2);"
+    reference = "(A:1,(B:1,(C:1,D:17):0):2);"
+    mapping = {"A1": "A", "A2": "A", "B1": "B", "C1": "C", "X1": "X"}
+    analysis = TreeAnalysis(reference)
+
+    scores = analysis.compare(gene, gene_to_species=mapping, copy_expansion=True)
+    scaled = analysis.compare(gene, gene_to_species=mapping, copy_expansion=True, normalize=True)
+
+    assert scores["patristic"] == (0,)
+    assert scores["wrf"] == pytest.approx((1.5,))
+    assert scores["kf"] == pytest.approx((math.sqrt(0.75),))
+    assert scaled["wrf"] == pytest.approx((4 / 11,))
+    assert scaled["kf"] == pytest.approx((math.sqrt(116) / 55,))
+
+
+def test_copy_expansion_requires_two_shared_species():
+    analysis = TreeAnalysis(FIRST)
+    mapping = {"A": "A", "B": "A", "C": "A", "D": "unknown"}
+    with pytest.raises(ValueError, match="at least two shared species"):
+        analysis.compare(FIRST, metrics="wrf", gene_to_species=mapping, copy_expansion=True)
+
+
 @pytest.mark.parametrize("kwargs, message", [
     ({"metrics": []}, "at least one metric"),
     ({"metrics": ["unknown"]}, "unknown metrics"),
@@ -184,3 +207,18 @@ def test_cli_mapping_file_supports_paralogs(tmp_path):
                             capture_output=True, text=True)
 
     assert result.returncode == 0, result.stderr
+
+
+def test_cli_can_compare_expanded_reference_tips(tmp_path):
+    (tmp_path / "refs.nwk").write_text("(A:1,(B:1,C:1):2);")
+    (tmp_path / "gene.nwk").write_text("((A1:0,A2:0):1,(B1:1,C1:1):2);")
+    (tmp_path / "mapping.tsv").write_text("A1\tA\nA2\tA\nB1\tB\nC1\tC\n")
+    output = tmp_path / "result.tsv"
+    subprocess.run([sys.executable, "-m", "treesignal", "analyze", "--references", str(tmp_path / "refs.nwk"),
+                    "--genes", str(tmp_path / "gene.nwk"), "--mapping", str(tmp_path / "mapping.tsv"),
+                    "--copy-expansion", "--metrics", "wrf", "kf", "--output", str(output)], check=True)
+
+    with output.open() as handle:
+        rows = list(csv.DictReader(handle, delimiter="\t"))
+    assert [row["metric"] for row in rows] == ["wrf", "kf"]
+    assert [float(row["value"]) for row in rows] == [0, 0]

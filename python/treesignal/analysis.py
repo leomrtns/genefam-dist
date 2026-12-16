@@ -60,14 +60,15 @@ class TreeAnalysis:
     Patristic distances use the species shared by the family and references.
     With paralogs, supply an explicit ``gene_to_species`` mapping and choose
     minimum (default) or mean cross-copy distances. Weighted RF and KF compare
-    single-copy, identically labelled taxa on the induced common leaf set.
+    identically labelled taxa by default. With ``copy_expansion=True``, they
+    compare the family to references expanded into the same labelled gene copies.
     """
 
     def __init__(self, references):
         self.references = _tree_space(references, rooted=True)
 
     def compare(self, gene, metrics=LENGTH_METRICS, normalize=False,
-                gene_to_species=None, aggregation="min"):
+                gene_to_species=None, aggregation="min", *, copy_expansion=False):
         metrics = _metrics(metrics)
         if aggregation not in {"min", "mean"}:
             raise ValueError("aggregation must be 'min' or 'mean'")
@@ -81,15 +82,25 @@ class TreeAnalysis:
             if any(not isinstance(gene_to_species[label], str) or not gene_to_species[label]
                    for label in gene.taxa):
                 raise ValueError("mapped species labels must be nonempty strings")
-            if any(metric != "patristic" for metric in metrics) and any(
-                    gene_to_species[label] != label for label in gene.taxa):
+            unsupported_mapping = "topology" in metrics or (
+                not copy_expansion and any(metric in metrics for metric in ("wrf", "kf"))
+            )
+            if unsupported_mapping and any(gene_to_species[label] != label for label in gene.taxa):
+                if copy_expansion:
+                    raise ValueError("topology uses legacy gene-label matching, independently of gene-to-species mapping")
                 raise ValueError("gene-to-species mapping is supported for patristic distances; "
                                  "use metrics=('patristic',) for paralogous or renamed leaves")
         result = {}
         if "patristic" in metrics:
             result["patristic"] = self._patristic(gene, normalize, gene_to_species, aggregation)
         if "wrf" in metrics or "kf" in metrics:
-            values = _treesignalc.from_tree_spaces_lengths(gene, self.references, normalize=bool(normalize))
+            copy_mapping = None
+            if copy_expansion and gene_to_species is not None:
+                reference_ids = {label: index for index, label in enumerate(self.references.taxa)}
+                copy_mapping = tuple(reference_ids.get(gene_to_species[label], -1) for label in gene.taxa)
+            values = _treesignalc.from_tree_spaces_lengths(
+                gene, self.references, normalize=bool(normalize), copy_mapping=copy_mapping,
+            )
             for metric, offset in (("wrf", 1), ("kf", 2)):
                 if metric in metrics:
                     result[metric] = tuple(values[offset::3])
@@ -199,12 +210,13 @@ def _write_rows(output, rows):
 
 
 def analyze_files(paths, references, output=None, metrics=LENGTH_METRICS,
-                  normalize=False, gene_to_species=None, aggregation="min"):
+                  normalize=False, gene_to_species=None, aggregation="min", *, copy_expansion=False):
     """Compare one Newick tree per file and optionally save a tidy TSV table.
 
     Each row has ``family`` (filename), 1-based ``reference``, ``metric``, and
     ``value`` fields. Inputs are sorted for repeatable output. The output is
     replaced only after all input trees have been successfully analyzed.
+    ``copy_expansion`` follows ``TreeAnalysis.compare``.
     """
     paths = _paths(paths)
     if output is not None and Path(output).resolve() in {path.resolve() for path in paths}:
@@ -215,7 +227,7 @@ def analyze_files(paths, references, output=None, metrics=LENGTH_METRICS,
         try:
             distances = analysis.compare(path.read_text(encoding="utf-8"), metrics=metrics,
                                          normalize=normalize, gene_to_species=gene_to_species,
-                                         aggregation=aggregation)
+                                         aggregation=aggregation, copy_expansion=copy_expansion)
         except (OSError, ValueError, TypeError, _treesignalc.error) as error:
             raise ValueError(str(path) + ": " + str(error)) from error
         for metric, values in distances.items():

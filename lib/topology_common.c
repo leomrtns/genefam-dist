@@ -13,6 +13,7 @@
  */
 
 #include "topology_common.h"
+#include "curupixa_bridge.h"
 
 /*! \brief update internal bipartitions and reorder siblings by heavy child on left */
 unsigned int update_subtree_bipartitions (topol_node this);
@@ -373,7 +374,7 @@ void
 fill_distance_matrix_from_topology (distance_matrix dist, topology tree, double *blen, bool use_upper)
 {
   int i, j = 0, k, row, col;
-  if (dist->size > tree->nleaves) biomcmc_error ("distance matrix is smaller than number of leaves from tree");
+  if (dist->size != tree->nleaves) biomcmc_error ("distance matrix size must equal the number of tree leaves");
   if (!tree->traversal_updated) update_topology_traversal (tree);
   /* STEP 1: find distances from every node to root */
   if (!blen) for (i = 0; i < tree->nnodes; i++) dist->fromroot[i] = (double)(tree->nodelist[i]->level); /* level = nodal distance from root */
@@ -399,7 +400,9 @@ fill_distance_matrix_from_topology (distance_matrix dist, topology tree, double 
     dist->i_l[ tree->postorder[i]->id ] = dist->i_l[ tree->postorder[i]->left->id ]; 
     dist->i_r[ tree->postorder[i]->id ] = dist->i_r[ tree->postorder[i]->right->id ]; /* this interval covers from leftest of left to rightest of right */
   } 
-  /* STEP 3: dist(A,B) = fromroot[A] + fromroot[B] - 2 * fromroot[mrca between A and B] (from STEP2 we know all A's and B's)*/
+  if (genefam_topology_fill_patristic (dist, tree, blen, use_upper) == CRPX_OK) return;
+
+  /* Keep legacy arithmetic for lengths outside Curupixá's numeric range. */
   if (use_upper) for (i = 0; i < tree->nleaves; i++) for (j = i; j < tree->nleaves; j++) dist->d[i][j] = 0.;
   else           for (i = 0; i < tree->nleaves; i++) for (j = 0; j <= i; j++)            dist->d[i][j] = 0.;
 

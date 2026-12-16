@@ -84,13 +84,16 @@ discrepancies. Even identical topologies can have nonzero scores; incompatible
 splits contribute their full lengths against zero. A zero-length resolution is
 equivalent to a contracted edge for these scores.
 
-For paralogous families, the species-level matrix remains well defined, but
-there is no unique ordinary split-length vector on species. Mapping two copies
-to the same species can put that species on both sides of a gene split. The
-ordinary wRF/KF formulas cannot resolve this. Report these metrics as unavailable
-for such families, and use the patristic score and the existing mul-tree
-topological distances. Do not silently select an arbitrary copy or average
-incompatible splits.
+Mapping two copies to the same species can put that species on both sides of a
+gene split. Copy expansion defines a comparison on the matched gene-copy labels.
+After restricting each tree to species observed in both, replace a reference
+species tip by a multifurcation containing all its observed copies. Preserve
+the incoming species edge and assign each new copy edge length zero. Apply the
+same unrooted split-length formulas to the gene tree and the expanded reference.
+The comparison measures departures from a reference in which copies have zero
+path distance within each species. It is conditional on the supplied mapping and
+copy counts. The species-level min/mean patristic discrepancy remains available
+for the same families.
 
 ## Rate and scale
 

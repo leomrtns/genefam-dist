@@ -14,23 +14,22 @@ The [Docsify documentation](docs/README.md) includes a [tutorial](docs/tutorial.
 [API reference](docs/api.md), and [technical report](docs/technical-report.md).
 The original notebooks and manuscript have been preserved in [`notebooks/`](notebooks).
 
-The library is written in C, with functions to calculate distances between mul-trees (gene families) and species trees. 
-It uses a modified internal biomcmc library, part of the [guenomu software](https://bitbucket.org/leomrtns/guenomu/). 
+`genefam_dist` builds on [Curupixá](https://github.com/leomrtns/curupixa) for tree comparison. It keeps its gene-family workflows and compatibility interfaces for historical analyses.
 
 ## Installation
 
 ### Python package
 
-The Python package uses the native [CPython C API](https://docs.python.org/3/c-api/) directly. Its build compiles the
-`genefam_dist` C sources into `treesignal._treesignalc`, so no separate library installation, hard-coded paths, or 
-runtime linker configuration is needed. 
-Python 3.11 or later, a C compiler, and Python development headers are required.
+The Python extension links the pinned Curupixá submodule statically. The build uses CMake and requires Python 3.11 or later, a C17 compiler, and Python development headers. Pip provisions CMake in its isolated build environment. A Python source distribution includes the exact Curupixá sources used to create it.
 
-Install the dependency-free native API from the repository root:
+To build from a Git checkout, initialize the submodule before installing from the repository root.
 
 ```console
+git submodule update --init --recursive
 python -m pip install .
 ```
+
+Update the submodule revision to adopt upstream changes, and run the downstream tests before publishing an update. The pin lets existing Curupixá consumers choose their own versions.
 
 The reusable native API does not require DendroPy or NumPy:
 
@@ -77,9 +76,7 @@ python -m treesignal analyze --references references.nwk \
   --genes 'families/*.nwk' --metrics patristic wrf kf --output signatures.tsv
 ```
 
-For paralogous families, use `--metrics patristic` and a two-column
-`--mapping mapping.tsv` identifying each gene copy's species. The API supports
-minimum or mean cross-copy distances. Ordinary wRF/KF require single-copy labels.
+For paralogous families, supply a two-column `--mapping mapping.tsv` identifying each gene copy's species. Patristic RMS supports minimum or mean cross-copy distances. Add `--copy-expansion` to compare weighted RF or KF against a reference with zero-length tips for each mapped copy.
 Both raw and explicitly normalized comparisons are available; see the
 [distance definitions and limitations](docs/technical-report.md).
 The original six reconciliation/topological scores retain their meanings.
@@ -215,12 +212,19 @@ defines HOGs at a taxonomic level and exposes their member proteins in its
 
 ### C library and standalone programs
 
-The standalone programs use the Autotools build system. A clean out-of-tree build can be installed with:
+The standalone programs build with Autotools and discover an installed Curupixá through `pkg-config`. To build them against the submodule revision, run the following from the repository root with CMake, `pkg-config` and a C compiler installed.
 
 ```console
-mkdir build
-cd build
-../configure --prefix="$HOME/.local"
+git submodule update --init --recursive
+cmake -S vendor/curupixa -B build/curupixa \
+  -DCMAKE_INSTALL_PREFIX="$PWD/build/curupixa-install" \
+  -DCMAKE_INSTALL_LIBDIR=lib -DCURUPIXA_BUILD_TESTS=OFF
+cmake --build build/curupixa
+cmake --install build/curupixa
+export PKG_CONFIG_PATH="$PWD/build/curupixa-install/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+mkdir -p build/standalone
+cd build/standalone
+../../configure --prefix="$HOME/.local"
 make
 make install
 ```

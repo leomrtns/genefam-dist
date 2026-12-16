@@ -1,4 +1,7 @@
-AM_CPPFLAGS = $(GTKDEPS_CFLAGS)  @OPENMP_CPPFLAGS@
+PKG_CONFIG ?= pkg-config
+CURUPIXA_CFLAGS ?= $(shell $(PKG_CONFIG) --cflags curupixa-gene-species)
+CURUPIXA_LIBS ?= $(shell $(PKG_CONFIG) --static --libs curupixa-gene-species)
+AM_CPPFLAGS = $(GTKDEPS_CFLAGS) $(CURUPIXA_CFLAGS) @OPENMP_CPPFLAGS@
 AM_CFLAGS = @AM_CFLAGS@  @OPENMP_CFLAGS@
 LDADD = $(GTKDEPS_LIBS) $(AM_LDFLAGS)
 
@@ -11,7 +14,9 @@ common_src     = hashtable.c lowlevel.c random_number_gen.c random_number.c nexu
                  topology_splitset.c prob_distribution.c empirical_frequency.c genefam_dist.c
 
 lib_LTLIBRARIES = libgenefamdist.la
+noinst_HEADERS = curupixa_bridge.h
 otherincludedir = $(includedir)/genefam
 otherinclude_HEADERS = config.h $(common_headers)
 libgenefamdist_la_SOURCES = $(common_src) $(common_headers)
+libgenefamdist_la_LIBADD = $(CURUPIXA_LIBS)
 

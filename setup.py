@@ -1,49 +1,35 @@
-"""Build the native CPython extension.
+"""Build the native extension with the pinned Curupixá source."""
 
-The C library sources are compiled into the extension so a separate system-wide
-libgenefamdist installation is not required.
-"""
-
+import os
+from pathlib import Path
+import subprocess
 import sys
 
 from setuptools import Extension, setup
+from setuptools.command.build_ext import build_ext
 
 
-library_sources = [
-    "hashtable.c",
-    "lowlevel.c",
-    "random_number_gen.c",
-    "random_number.c",
-    "nexus_common.c",
-    "topology_common.c",
-    "topology_space.c",
-    "topology_mrca.c",
-    "bipartition.c",
-    "topology_build.c",
-    "topology_splitset.c",
-    "prob_distribution.c",
-    "empirical_frequency.c",
-    "genefam_dist.c",
-]
+SOURCE = Path(__file__).resolve().parent
 
-define_macros = [("_GNU_SOURCE", "1")]
-extra_compile_args = []
-libraries = []
 
-if sys.platform != "win32":
-    extra_compile_args.append("-std=c11")
-    libraries.append("m")
+class CMakeBuild(build_ext):
+    def build_extension(self, extension):
+        output = Path(self.get_ext_fullpath(extension.name)).resolve()
+        build = Path(self.build_temp).resolve() / extension.name
+        config = "Debug" if self.debug else "Release"
+        subprocess.run(
+            ["cmake", "-S", str(SOURCE), "-B", str(build),
+             f"-DCMAKE_BUILD_TYPE={config}", f"-DPython3_EXECUTABLE={sys.executable}",
+             f"-DGENEFAM_PYTHON_OUTPUT_DIR={output.parent}",
+             f"-DGENEFAM_PYTHON_SUFFIX={output.name.removeprefix('_treesignalc')}"],
+            check=True,
+        )
+        command = ["cmake", "--build", str(build), "--config", config,
+                   "--target", "_treesignalc"]
+        if self.parallel or "CMAKE_BUILD_PARALLEL_LEVEL" not in os.environ:
+            command.extend(("--parallel", str(self.parallel or 2)))
+        subprocess.run(command, check=True)
 
-extension = Extension(
-    "treesignal._treesignalc",
-    sources=[
-        "python/treesignal/_treesignalc.c",
-        *(f"lib/{source}" for source in library_sources),
-    ],
-    include_dirs=["lib"],
-    define_macros=define_macros,
-    extra_compile_args=extra_compile_args,
-    libraries=libraries,
-)
 
-setup(ext_modules=[extension])
+setup(ext_modules=[Extension("treesignal._treesignalc", sources=[])],
+      cmdclass={"build_ext": CMakeBuild})

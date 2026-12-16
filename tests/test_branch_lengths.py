@@ -28,6 +28,15 @@ def test_serialization_preserves_matrix_and_native_label_order():
             assert matrix[copied.taxa.index(label)][copied.taxa.index(other)] == expected[i][j]
 
 
+def test_patristic_matrix_preserves_taxon_order_and_excludes_root_stem():
+    tree = TreeSpace("((B:1,A:2):3,(D:4,C:5):6):100;")
+    matrix = tree.patristic_matrix()
+    for a, b, distance in (("B", "A", 3), ("B", "D", 14), ("A", "C", 16), ("C", "D", 9)):
+        i, j = tree.taxa.index(a), tree.taxa.index(b)
+        assert matrix[i][j] == matrix[j][i] == distance
+    assert all(row[i] == 0 for i, row in enumerate(matrix))
+
+
 def test_scale_normalization_and_zero_lengths():
     assert _treesignalc.from_tree_spaces_lengths(TreeSpace(TREE), TreeSpace(DOUBLED), normalize=True) == (0., 0., 0.)
     zero = TreeSpace("((A:0,B:0):0,(C:0,D:0):0);")

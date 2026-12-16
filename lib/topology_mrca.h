@@ -77,5 +77,8 @@ void initialize_reconciliation_from_species_tree (topology gene, topology specie
 
 /*! \brief Find reconciliation map between gene and species trees */
 void gene_tree_reconcile (topology gene, topology species);
+/*! \brief Compute independent duplication, loss and extra-lineage minima
+ * for the existing leaf map, without preparing per-node reconciliation maps. */
+void genefam_gene_tree_reconcile_minima (topology gene, topology species);
 
 #endif

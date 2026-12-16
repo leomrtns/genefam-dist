@@ -56,12 +56,13 @@ scores = analysis.compare(
 )
 ```
 
-`min` uses the closest cross-species copy pair for each species pair; `mean`
-uses their average. Neither is an automatic orthology assignment. Missing
-reference species are excluded from the comparison, with at least two species
-needed. The ordinary wRF/KF scores are restricted to single-copy labels, so
-select `patristic` for paralogous data. See the [technical report](technical-report.md)
-for the assumptions behind each reduction.
+`min` uses the closest cross-species copy pair for each species pair, and `mean`
+uses their average. Both use the supplied mapping. The comparison uses the
+species shared by the gene tree and reference, with at least two shared species
+required. To also compare weighted RF and KF for the mapped gene copies, include
+`"wrf"` and `"kf"` in `metrics` and pass `copy_expansion=True`. That places the
+copies at zero-length tips on each reference species. See the
+[technical report](technical-report.md) for the assumptions behind these comparisons.
 
 ## One gene-family tree per file
 
@@ -98,7 +99,7 @@ Retain the reference file with the results so reference indices can be traced to
 the original input order. Invalid input is reported with the family filename.
 
 For gene-copy labels, create a two-column TSV mapping without a header (gene
-label, then species label), and use only the patristic score:
+label, then species label):
 
 ```text
 A_1	A
@@ -114,6 +115,9 @@ python -m treesignal analyze \
   --mapping mapping.tsv --metrics patristic --aggregation min \
   --normalize --output signatures.tsv
 ```
+
+To include weighted split distances with this mapping, add `--copy-expansion`
+and use `--metrics patristic wrf kf`.
 
 The existing OMA download and alignment scripts are data preparation steps.
 Their FoldMason guide trees are not automatically validated evolutionary trees:
@@ -156,7 +160,7 @@ this workflow.
 
 ## Executable example
 
-[`notebooks/010.branch_lengths.ipynb`](https://github.com/leomrtns/genefam-dist/blob/native-tree-api/notebooks/010.branch_lengths.ipynb)
+[`notebooks/010.branch_lengths.ipynb`](https://github.com/leomrtns/genefam-dist/blob/main/notebooks/010.branch_lengths.ipynb)
 contains a small self-contained version of the examples, including temporary
 family files and a result table. It uses only the installed `treesignal` package
 and the Python standard library; the notebook frontend itself requires Jupyter.

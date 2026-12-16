@@ -13,7 +13,7 @@ their treatment of paralogs and missing species, and the limits of interpreting
 branch lengths as reconciliation costs.
 
 The original notebooks, manuscript, figures, and poster have been preserved in
-[`notebooks/`](https://github.com/leomrtns/genefam-dist/tree/native-tree-api/notebooks).
+[`notebooks/`](https://github.com/leomrtns/genefam-dist/tree/main/notebooks).
 They document the historical interface and may require its optional dependencies
 and external programs. The new tutorial uses the current Python interface.
 

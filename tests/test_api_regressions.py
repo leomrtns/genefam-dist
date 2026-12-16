@@ -82,6 +82,27 @@ def test_a_tree_space_can_be_its_own_reference():
     assert from_tree_spaces(tree, tree) == (0.0,) * 6
 
 
+@pytest.mark.parametrize(
+    "gene,species,expected",
+    [
+        pytest.param(
+            "(SP06_1,(SP00_3,(SP03_2,(SP01_4,SP04_0))));",
+            "((SP05,SP02),((SP04,SP01),(SP00,(SP03,SP06))));",
+            (1.0, 3.0, 1.0, 2.0, 0.0, 2.0),
+            id="legacy-hdist-skips-one-pair",
+        ),
+        pytest.param(
+            "((SP07_3,SP03_4),(SP02_2,((SP06_0,SP04_5),SP00_1)));",
+            "((((SP00,SP03),SP01),(SP02,(SP05,(SP04,SP07)))),SP06);",
+            (3.0, 10.0, 4.0, 6.0, 6.0, 4.0),
+            id="legacy-spr-pruning-ties",
+        ),
+    ],
+)
+def test_six_topology_scores_preserve_legacy_distance_conventions(gene, species, expected):
+    assert from_tree_spaces(TreeSpace(gene), TreeSpace(species, rooted=True)) == expected
+
+
 def test_reference_reinitialization_does_not_reuse_stale_patristic_matrix():
     from treesignal import TreeAnalysis
 

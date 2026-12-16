@@ -48,6 +48,7 @@ analysis.compare(
     normalize=False,
     gene_to_species=None,
     aggregation="min",
+    copy_expansion=False,
 )
 ```
 
@@ -59,22 +60,26 @@ species labels. With no mapping the label itself identifies the species.
 | Metric | Definition | Applicable data |
 | --- | --- | --- |
 | `patristic` | RMS discrepancy between species-pair path matrices | Single-copy or mapped paralogous families |
-| `wrf` | L1 difference between unrooted split lengths | Single-copy species labels |
-| `kf` | L2 (Kuhner–Felsenstein) split-length difference | Single-copy species labels |
+| `wrf` | L1 difference between unrooted split lengths | Single-copy species labels or explicit copy expansion |
+| `kf` | L2 (Kuhner–Felsenstein) split-length difference | Single-copy species labels or explicit copy expansion |
 | `topology` | Original six topological scores | Existing legacy gene-label mapping semantics |
 
 The `topology` result is flattened in reference-major order, with six entries
 per reference: duplications, losses, deep coalescences, RF, Hdist, approximate
 SPR. `normalize=False` returns raw counts; `normalize=True` uses the existing
-theoretical upper bounds. These scores intentionally ignore branch lengths. The explicit mapping
-argument is for the new patristic calculation; it does not change the legacy
-reconciliation algorithm's species matching.
+theoretical upper bounds. These scores use only topology. Legacy reconciliation
+continues to match species names within gene labels.
 
-Comparisons use species present in both trees; at least two are required for
-the length-aware scores. Ordinary split metrics are not defined by this API for
-multiple gene copies per species. Specify only `patristic` for that case.
-`aggregation="min"` uses the minimum cross-copy path distance;
+Comparisons use species present in both trees and require at least two shared
+species. For `patristic`, `aggregation="min"` uses the minimum cross-copy path distance and
 `aggregation="mean"` averages all cross-copy distances for the species pair.
+
+With `copy_expansion=True`, `wrf` and `kf` prune both trees to the shared species
+and replace each retained reference species tip by its mapped gene copies. The
+copies attach by zero-length edges, so each reference species retains its original
+path distances to the others. This compares the gene tree with the reference
+under a zero-within-species branch length baseline. The patristic metric still
+uses the specified species-level `aggregation`.
 
 ### Normalization
 
@@ -97,8 +102,8 @@ Read exactly one Newick tree from each path, reuse one reference object, and
 return rows with fields `family`, `reference`, `metric`, and `value`. Supply
 `output` to write a TSV. Reference indices are 1-based. The `topology` metric is
 expanded into named rows `duplication`, `loss`, `deep_coalescence`, `rf`, `hdist`,
-and `spr`. The metric, normalization, mapping, and aggregation
-arguments follow `TreeAnalysis.compare`. Errors identify the relevant input file.
+and `spr`. Metric selection, normalization, mapping, aggregation, and
+`copy_expansion` follow `TreeAnalysis.compare`. Errors identify the relevant input file.
 Use deterministic path order and retain reference/input files alongside output.
 
 ### `generate_references(species, count=20, n_spr=1, seed=0, branch_length=None)`
@@ -122,8 +127,14 @@ values = from_tree_spaces_lengths(gene, references, normalize=False)
 ```
 
 Returns reference-major triples `(patristic_rms, weighted_rf, kuhner_felsenstein)`.
-The native routine uses unique exact taxon labels and induced common-species
-trees; it does not aggregate paralogs. Its `normalize=True` follows the same
+By default the native routine uses unique exact taxon labels and induced
+common-species trees. Its keyword `copy_mapping` accepts one zero-based
+reference-taxon index per gene tip, in native gene taxon order. Use `-1` for a
+gene tip whose species is absent from the reference. With this option all three
+native scores use the expanded copy coordinates. To get species-level min or
+mean aggregation for `patristic`, use `TreeAnalysis.compare`.
+
+Its `normalize=True` follows the same
 conventions as `TreeAnalysis`: paired-matrix mean scaling for patristic RMS,
 and induced total-tree-length scaling for wRF/KF.
 
@@ -138,7 +149,9 @@ the low-level legacy Python helpers remain available after installing
 
 The two operations in `python -m treesignal` cover reference generation and
 analysis. Run `python -m treesignal --help`, `analyze --help`, or
-`references --help` for the accepted options. The [tutorial](tutorial.md) gives
+`references --help` for the accepted options. Use `--mapping mapping.tsv
+--copy-expansion --metrics wrf kf` for weighted RF and KF on mapped multicopy
+families. The [tutorial](tutorial.md) gives
 complete file-based examples. The older C programs and OMA preparation scripts
 are retained for existing users; they are independent of the recommended
 analysis interface.

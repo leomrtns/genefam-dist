@@ -13,9 +13,53 @@
  */
 
 #include "topology_mrca.h"
+#include "curupixa_bridge.h"
 
 void gene_tree_reconcile_unrooted (topology gene, topology species);
 void prepare_for_loss_calculation (topology gene, topology species);
+
+void
+genefam_gene_tree_reconcile_minima (topology gene, topology species)
+{
+  crpx_tree *gene_tree = NULL, *species_tree = NULL;
+  crpx_node_id *gene_ids = NULL, *species_ids = NULL, *mapping = NULL;
+  crpx_ancestry_index *index = NULL;
+  crpx_root_reconciliations *rootings = NULL;
+  size_t duplication, loss, deep_coalescence;
+  if (!gene->rec) init_tree_recon_from_species_names (gene, species->taxlabel);
+
+  crpx_status status = genefam_topology_shape_to_crupixa (gene, &gene_tree, &gene_ids);
+  if (status == CRPX_OK)
+    status = genefam_topology_shape_to_crupixa (species, &species_tree, &species_ids);
+  if (status == CRPX_OK) status = crpx_ancestry_index_new (species_tree, &index);
+  if (status == CRPX_OK) {
+    mapping = biomcmc_malloc ((size_t) gene->nnodes * sizeof (*mapping));
+    for (int i = 0; i < gene->nleaves; i++)
+      mapping[gene_ids[i]] = species_ids[gene->rec->sp_id[i]];
+    status = crpx_reconcile_all_roots (gene_tree, index, mapping, CRPX_RECONCILE_REPRESENTED_SPECIES, &rootings);
+  }
+  if (status == CRPX_OK)
+    status = crpx_root_reconciliations_minima (rootings, &duplication, &loss, &deep_coalescence);
+  if (status == CRPX_OK) {
+    const crpx_root_reconciliation_score *scores = crpx_root_reconciliations_scores (rootings, NULL);
+    /* Retain the historical accumulator's cap on each independent minimum. */
+    const uint64_t score_cap = 0xffffff;
+    uint64_t d = scores[duplication].duplications;
+    uint64_t l = scores[loss].losses;
+    uint64_t c = scores[deep_coalescence].extra_lineages;
+    gene->rec->ndups = (int) (d < score_cap ? d : score_cap);
+    gene->rec->nloss = (int) (l < score_cap ? l : score_cap);
+    gene->rec->ndcos = (int) (c < score_cap ? c : score_cap);
+  }
+  crpx_root_reconciliations_free (rootings);
+  crpx_ancestry_index_free (index);
+  free (mapping);
+  free (gene_ids);
+  free (species_ids);
+  crpx_tree_free (gene_tree);
+  crpx_tree_free (species_tree);
+  if (status != CRPX_OK) biomcmc_error ("Curupixa reconciliation failed: %s", crpx_status_string (status));
+}
 
 /* * * MRCA functions * * */
 

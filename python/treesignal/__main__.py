@@ -32,6 +32,8 @@ def main(argv=None):
     analyze.add_argument("--metrics", nargs="+", choices=(*LENGTH_METRICS, "topology"), default=LENGTH_METRICS)
     analyze.add_argument("--normalize", action="store_true", help="remove length scale (or rescale topology counts)")
     analyze.add_argument("--mapping", type=Path, help="two-column gene/species TSV, without header")
+    analyze.add_argument("--copy-expansion", action="store_true",
+                         help="expand reference tips into mapped gene copies for weighted RF and KF")
     analyze.add_argument("--aggregation", choices=("min", "mean"), default="min")
     references = commands.add_parser("references", help="generate a reference SPR chain using the native API")
     references.add_argument("--species", required=True, type=Path, help="one species label per line")
@@ -57,7 +59,7 @@ def main(argv=None):
             analyze_files(args.genes, args.references.read_text(encoding="utf-8"), args.output,
                           metrics=args.metrics, normalize=args.normalize,
                           gene_to_species=_mapping(args.mapping) if args.mapping else None,
-                          aggregation=args.aggregation)
+                          aggregation=args.aggregation, copy_expansion=args.copy_expansion)
     except (OSError, ValueError, TypeError, OverflowError, _treesignalc.error) as error:
         parser.error(str(error))
     return 0

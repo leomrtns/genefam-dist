@@ -1,0 +1,3 @@
+[submodule "vendor/curupixa"]
+	path = vendor/curupixa
+	url = https://github.com/leomrtns/curupixa.git

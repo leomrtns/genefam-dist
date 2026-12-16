@@ -1,6 +1,7 @@
 #include <Python.h>
 #include <stdlib.h>
 
+#include "curupixa_bridge.h"
 #include "genefam_dist.h"
 #include "newick_validation.h"
 
@@ -187,34 +188,39 @@ TreeSpace_patristic_matrix (TreeSpaceObject *self, PyObject *args, PyObject *kwa
 {
   static char *keywords[] = {"index", NULL};
   int index = 0, i, j;
-  distance_matrix dist;
+  double *dist = NULL;
   topology tree;
+  crpx_status status;
   PyObject *result, *row, *value;
   if (!PyArg_ParseTupleAndKeywords (args, kwargs, "|i:patristic_matrix", keywords, &index)) return NULL;
   if (!self->space || index < 0 || index >= self->space->ndistinct) {
     PyErr_SetString (PyExc_IndexError, "tree index out of range"); return NULL;
   }
   tree = self->space->distinct[index];
-  if (!tree->blength) { PyErr_SetString (PyExc_ValueError, "patristic distances require complete branch lengths"); return NULL; }
-  dist = new_distance_matrix_for_topology (tree->nleaves);
-  fill_distance_matrix_from_topology (dist, tree, tree->blength, true);
+  status = genefam_topology_patristic_matrix (tree, &dist);
+  if (status != CRPX_OK) {
+    free (dist);
+    if (status == CRPX_ERROR_ALLOCATION) return PyErr_NoMemory ();
+    if (status == CRPX_ERROR_NOT_FOUND)
+      PyErr_SetString (PyExc_ValueError, "patristic distances require complete branch lengths");
+    else if (status == CRPX_ERROR_OVERFLOW || status == CRPX_ERROR_NUMERIC)
+      PyErr_SetString (PyExc_ValueError, "patristic distances exceed the finite numeric range");
+    else PyErr_Format (PyExc_ValueError, "could not calculate patristic distances: %s", crpx_status_string (status));
+    return NULL;
+  }
   result = PyTuple_New (tree->nleaves);
-  if (!result) { del_distance_matrix (dist); return NULL; }
+  if (!result) { free (dist); return NULL; }
   for (i = 0; i < tree->nleaves; i++) {
     row = PyTuple_New (tree->nleaves);
-    if (!row) { Py_DECREF (result); del_distance_matrix (dist); return NULL; }
+    if (!row) { Py_DECREF (result); free (dist); return NULL; }
     PyTuple_SET_ITEM (result, i, row);
     for (j = 0; j < tree->nleaves; j++) {
-      if (!isfinite (i < j ? dist->d[i][j] : dist->d[j][i])) {
-        Py_DECREF (result); del_distance_matrix (dist);
-        PyErr_SetString (PyExc_ValueError, "patristic distances exceed the finite numeric range"); return NULL;
-      }
-      value = PyFloat_FromDouble (i < j ? dist->d[i][j] : dist->d[j][i]);
-      if (!value) { Py_DECREF (result); del_distance_matrix (dist); return NULL; }
+      value = PyFloat_FromDouble (dist[(size_t) i * tree->nleaves + j]);
+      if (!value) { Py_DECREF (result); free (dist); return NULL; }
       PyTuple_SET_ITEM (row, j, value);
     }
   }
-  del_distance_matrix (dist);
+  free (dist);
   return result;
 }
 
@@ -287,21 +293,53 @@ parse_tree_spaces (PyObject *args, TreeSpaceObject **gene, TreeSpaceObject **spe
 static PyObject *
 treesignalc_from_tree_spaces_lengths (PyObject *self, PyObject *args, PyObject *kwargs)
 {
-  static char *keywords[] = {"gene", "species", "normalize", NULL};
+  static char *keywords[] = {"gene", "species", "normalize", "copy_mapping", NULL};
   TreeSpaceObject *gene, *species;
+  PyObject *copy_mapping = Py_None;
   double *values = NULL;
   int normalize = 0, length;
-  if (!PyArg_ParseTupleAndKeywords (args, kwargs, "O!O!|p:from_tree_spaces_lengths", keywords,
-                                   &TreeSpaceType, &gene, &TreeSpaceType, &species, &normalize)) return NULL;
+  if (!PyArg_ParseTupleAndKeywords (args, kwargs, "O!O!|p$O:from_tree_spaces_lengths", keywords,
+                                   &TreeSpaceType, &gene, &TreeSpaceType, &species, &normalize,
+                                   &copy_mapping)) return NULL;
   if (!gene->space || !species->space) {
     PyErr_SetString (PyExc_ValueError, "received an uninitialized TreeSpace"); return NULL;
   }
-  length = genefam_module_treesignal_lengths (gene->space, species->space, normalize != 0, &values);
+  if (copy_mapping == Py_None)
+    length = genefam_module_treesignal_lengths (gene->space, species->space, normalize != 0, &values);
+  else {
+    int n_gene = gene->space->taxlabel->nstrings, n_species = species->space->taxlabel->nstrings;
+    PyObject *sequence = PySequence_Tuple (copy_mapping);
+    int *indices;
+    if (!sequence) return NULL;
+    if (PyTuple_GET_SIZE (sequence) != n_gene) {
+      Py_DECREF (sequence);
+      PyErr_SetString (PyExc_ValueError, "copy_mapping must give a species index for every gene tip");
+      return NULL;
+    }
+    indices = PyMem_New (int, n_gene);
+    if (!indices) { Py_DECREF (sequence); return PyErr_NoMemory (); }
+    for (int i = 0; i < n_gene; i++) {
+      long index = PyLong_AsLong (PyTuple_GET_ITEM (sequence, i));
+      if (PyErr_Occurred () || index < -1 || index >= n_species) {
+        PyMem_Free (indices);
+        Py_DECREF (sequence);
+        if (!PyErr_Occurred ()) PyErr_SetString (PyExc_ValueError, "copy_mapping species index out of range");
+        return NULL;
+      }
+      indices[i] = (int) index;
+    }
+    Py_DECREF (sequence);
+    length = genefam_module_treesignal_lengths_mapped (gene->space, species->space, indices,
+                                                      normalize != 0, &values);
+    PyMem_Free (indices);
+  }
   if (length < 0) {
     PyErr_SetString (PyExc_ValueError, "derived branch-length distances exceed the finite numeric range"); return NULL;
   }
   if (!length) {
-    PyErr_SetString (PyExc_ValueError, "length distances require complete branch lengths and at least two common leaf labels");
+    PyErr_SetString (PyExc_ValueError, copy_mapping == Py_None
+      ? "length distances require complete branch lengths and at least two common leaf labels"
+      : "copy expansion requires complete branch lengths and at least two shared species");
     return NULL;
   }
   for (int i = 0; i < length; i++) if (!isfinite (values[i])) {
@@ -480,7 +518,7 @@ treesignalc_generate_spr_trees_string (PyObject *self, PyObject *args)
 
 static PyMethodDef TreesignalcMethods[] = {
   {"from_tree_spaces_lengths", (PyCFunction) treesignalc_from_tree_spaces_lengths, METH_VARARGS | METH_KEYWORDS,
-   "Patristic RMS, weighted RF and KF on common taxa; normalize by matrix mean and induced total length respectively."},
+   "Patristic RMS, weighted RF and KF on common taxa. A copy_mapping sequence expands each shared species tip into its mapped copies."},
   {"generate_tree_space", (PyCFunction) treesignalc_generate_tree_space, METH_VARARGS | METH_KEYWORDS,
    "Generate a native SPR chain with unit unrooted edge lengths and T1...Tn labels."},
   {"from_tree_spaces", treesignalc_from_tree_spaces, METH_VARARGS,

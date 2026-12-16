@@ -46,6 +46,12 @@ topology_space genefam_module_parse_newick_trees (const char *treelist_string, b
  * each matrix by its mean pair distance and each split vector by total edge
  * length; an all-zero matrix or tree is left at zero. */
 int genefam_module_treesignal_lengths (topology_space gene, topology_space species, bool normalize, double **output);
+/*! Compare in gene-copy coordinates after expanding mapped species tips into
+ * zero-length polytomies. Mapping is indexed by gene leaf ID and contains
+ * species leaf IDs or -1 for omitted gene tips. At least two mapped species
+ * are required. The output layout and normalization match the ordinary API. */
+int genefam_module_treesignal_lengths_mapped (topology_space gene, topology_space species, const int *mapping,
+                                              bool normalize, double **output);
 /*! \brief Generate exactly count native reference trees, with unit unrooted edge lengths. */
 topology_space genefam_module_generate_tree_space (int nleaves, int count, int nspr, unsigned long long seed);
 

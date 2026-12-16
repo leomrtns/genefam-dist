@@ -359,7 +359,7 @@ calculate_genetree_distance (genetree gt, topology s_tree, bool local_optimum)
 { /* local_optima -> return zero if a new local optimum is found (new minimum for _some_ distance)  */
   int k;
   double g_score = 0.;
-  gene_tree_reconcile (gt->tree, s_tree);
+  genefam_gene_tree_reconcile_minima (gt->tree, s_tree);
 //  dSPR_gene_species_rf (gt->tree, s_tree, gt->split); // does not compute hdist and dSPR, only RF
   dSPR_gene_species (gt->tree, s_tree, gt->split); 
   gt->dist[0] = (double) gt->tree->rec->ndups;
