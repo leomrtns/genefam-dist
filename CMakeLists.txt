@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 cmake_minimum_required(VERSION 3.21)
 project(genefam_dist LANGUAGES C)
 
@@ -44,7 +47,6 @@ Python3_add_library(_treesignalc MODULE WITH_SOABI
   python/treesignal/_treesignalc.c
   lib/hashtable.c
   lib/lowlevel.c
-  lib/random_number_gen.c
   lib/random_number.c
   lib/nexus_common.c
   lib/topology_common.c

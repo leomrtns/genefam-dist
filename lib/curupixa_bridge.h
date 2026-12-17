@@ -1,3 +1,6 @@
+/* Copyright (C) 2026 Leonardo de Oliveira Martins
+ * SPDX-License-Identifier: MIT */
+
 #ifndef GENEFAM_CURUPIXA_BRIDGE_H
 #define GENEFAM_CURUPIXA_BRIDGE_H
 

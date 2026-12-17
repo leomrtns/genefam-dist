@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 """Plot the best reference match for each held-out HOG and metric."""
 
 import argparse

@@ -1,277 +1,68 @@
-/* 
- * This file is part of guenomu, a hierarchical Bayesian procedure to estimate the distribution of species trees based
- * on multi-gene families data.
- * Copyright (C) 2009  Leonardo de Oliveira Martins [ leomrtns at gmail.com;  http://www.leomartins.org ]
- *
- * Guenomu is free software; you can redistribute it and/or modify it under the terms of the GNU General Public 
- * License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later
- * version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied 
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more 
- * details (file "COPYING" or http://www.gnu.org/copyleft/gpl.html).
- */
+/* Copyright (C) 2009-2026 Leonardo de Oliveira Martins
+ * SPDX-License-Identifier: MIT */
 
 #include "hashtable.h"
+#include <limits.h>
+#include <curupixa/hashtable.h>
+#include <curupixa/global/hash_functions_generators.h>
+#undef bool
 
-hashtable 
+hashtable
 new_hashtable (int size)
 {
-  int i; 
-  double x;
-  hashtable ht;
-  
-  ht = (hashtable) biomcmc_malloc (sizeof (struct hashtable_struct));
-
-  /* Setting hashtable to be size of power of 2. This is required so that proper open addressing can occur, i.e. 
-   * eventually every entry in the table is considered.
-   */
-  x = ceil (log (size) / log (2));
-  size = pow (2, x+1);
-
-  ht->size = size;
-  
-  /* allocate memory for table */
-  ht->table = (hashtable_item*) biomcmc_malloc(ht->size * sizeof (hashtable_item)); 
-
-  /* initialize to NULLS */
-  for(i = 0; i < ht->size; i++) ht->table[i] = 0; 
-  ht->P = 2147483647; /* initialize P (large prime)*/
-  ht->probelength = 0;
-  
-  /* Fixed mixing coefficients keep table construction independent of the
-   * process-wide C random number generator. */
-  ht->a1 = UINT32_C (0x9e3779b1);
-  ht->a2 = UINT32_C (0x85ebca77);
-  ht->b1 = UINT32_C (0xc2b2ae35);
-  ht->b2 = UINT32_C (0x27d4eb2f);
-
-  ht->ref_counter = 1; /* at least one place (the calling structure/function) is using this hashtable */
-
-  return ht;
+  hashtable labels = biomcmc_malloc (sizeof (*labels));
+  crpx_status status = crpx_hashtable_new (size > 0 ? (size_t) size : 0, 0, &labels->table);
+  if (status != CRPX_OK)
+    biomcmc_error ("Cannot allocate taxon label index: %s", crpx_status_string (status));
+  labels->ref_counter = 1;
+  return labels;
 }
 
-void 
-del_hashtable (hashtable ht)
+void
+del_hashtable (hashtable labels)
 {
-  if (ht) {
-    int i;
-    if (--ht->ref_counter) return; /* some other place is using this hashtable, we cannot delete it yet */
-    for(i=ht->size-1; i>=0; i--) if (ht->table[i]) { 
-      if(ht->table[i]->key) free (ht->table[i]->key); 
-      free (ht->table[i]); 
-    }
-    if (ht->table) free (ht->table);
-    free (ht);
-  }
+  if (!labels || --labels->ref_counter) return;
+  crpx_hashtable_free (labels->table);
+  free (labels);
 }
 
-static uint32_t
-hash_key (const char *key)
+void
+insert_hashtable (hashtable labels, char *key, int value)
 {
-  uint32_t h = 0, g;
-  while (*key) {
-    h = (h << 4) + *key++;
-    g = h & 0xF0000000L;
-    if (g) h ^= g >> 24;
-    h &= ~g;
-  }
-  return h;
-}
-
-static uint32_t
-find_slot (const struct hashtable_struct *ht, const char *key, uint32_t h, int *probelength)
-{
-  uint32_t i = ((ht->a1 * h + ht->b1) % ht->P) % ht->size;
-  uint32_t step = (((ht->a2 * h + ht->b2) % ht->P) % (ht->size - 3)) | 1;
-  int probes = 0;
-  for (; ht->table[i]; i = (i + step) % ht->size) {
-    probes++;
-    if (!strcmp (ht->table[i]->key, key)) break;
-  }
-  if (probelength) *probelength = probes;
-  return i;
-}
-
-void 
-insert_hashtable (hashtable ht, char* key, int value) 
-{
-  ht->h = hash_key (key);
-  uint32_t i = find_slot (ht, key, ht->h, &ht->probelength);
-  if (ht->table[i]) return; /* key was already inserted */
-  /* alloc space for new key */
-  ht->table[i] = biomcmc_malloc (sizeof (struct hashtable_item_struct));
-  ht->table[i]->key = (char*) biomcmc_malloc((strlen (key)+1) * sizeof (char));
-  strcpy(ht->table[i]->key, key);
-  ht->table[i]->value = value;
-  return;
-}
-
-int 
-lookup_hashtable (hashtable ht, char* key) 
-{
-  ht->h = hash_key (key);
-  uint32_t i = find_slot (ht, key, ht->h, &ht->probelength);
-  return ht->table[i] ? ht->table[i]->value : -2;
+  uint64_t existing;
+  crpx_status status = crpx_hashtable_get_string (labels->table, key, &existing);
+  if (status == CRPX_OK) return; /* Keep the first index assigned to a label. */
+  if (status == CRPX_ERROR_NOT_FOUND)
+    status = crpx_hashtable_put_string (labels->table, key, (uint64_t) ((int64_t) value - INT_MIN), NULL);
+  if (status != CRPX_OK)
+    biomcmc_error ("Cannot index taxon label: %s", crpx_status_string (status));
 }
 
 int
-lookup_hashtable_const (const struct hashtable_struct *ht, const char *key)
+lookup_hashtable_const (const struct hashtable_struct *labels, const char *key)
 {
-  uint32_t i = find_slot (ht, key, hash_key (key), NULL);
-  return ht->table[i] ? ht->table[i]->value : -2;
+  uint64_t value;
+  if (crpx_hashtable_get_string (labels->table, key, &value) != CRPX_OK) return -2;
+  return (int) ((int64_t) value + INT_MIN);
 }
 
-/* * * collection of hash functions from internet 
- * Sources:
- * http://www.cs.hmc.edu/~geoff/classes/hmc.cs070.200101/homework10/hashfuncs.html
- * http://burtleburtle.net/bob/hash/integer.html 
- * http://www.cse.yorku.ca/~oz/hash.html
- * http://www.concentric.net/~Ttwang/tech/inthash.htm * * */
-
-uint32_t 
-biomcmc_hashint_1 (uint32_t a)
+int
+lookup_hashtable (hashtable labels, char *key)
 {
-  a -= (a<<6); a ^= (a>>17); a -= (a<<9); a ^= (a<<4); a -= (a<<3); a ^= (a<<10); a ^= (a>>15);
-  return a;
-}
-
-uint32_t 
-biomcmc_hashint_2 (uint32_t a)
-{
-  a += ~(a<<15); a ^= (a>>10); a += (a<<3); a ^= (a>>6); a += ~(a<<11); a ^= (a>>16);
-  return a;
-}
-
-uint32_t 
-biomcmc_hashint_3 (uint32_t a)
-{
-  a = (a+0x479ab41d) + (a<<8); a = (a^0xe4aa10ce) ^ (a>>5); a = (a+0x9942f0a6) - (a<<14); 
-  a = (a^0x5aedd67d) ^ (a>>3); a = (a+0x17bea992) + (a<<7);
-  return a;
-}
-
-uint32_t 
-biomcmc_hashint_4 (uint32_t a)
-{
-  a = (a^0xdeadbeef) + (a<<4); a = a ^ (a>>10); a = a + (a<<7); a = a ^ (a>>13);
-  return a;
-}
-
-uint32_t 
-biomcmc_hashint_5 (uint32_t a)
-{ /* must use use at least the 17 lowest bits */
-  a = a ^ (a>>4); a = (a^0xdeadbeef) + (a<<5); a = a ^ (a>>11);
-  return a;
-}
-
-/* hashCodes that differ only by constant multiples at each bit position have a bounded number of collisions 
- * (approximately 8 at default load factor). */
-uint32_t 
-biomcmc_hashint_6 (uint32_t a)
-{
-  a ^= (a >> 20) ^ (a >> 12); a = a ^ (a >> 7) ^ (a >> 4);
-  return a;
-}
-
-uint32_t 
-biomcmc_hashint_7 (uint32_t key)
-{
-  /* (~a + (a << K)) means ((a << K) - a - 1) and (a * 2057) means (a + (a << 3) + (a << 11)) */ 
-  key = ~key + (key << 15); key = key ^ (key >> 12); key = key + (key << 2);
-  key = key ^ (key >> 4);   key = key * 2057;        key = key ^ (key >> 16);
-  return key;
-}
-
-uint32_t 
-biomcmc_hashint_8 (uint32_t  a)
-{
-  a = (a+0x7ed55d16) + (a<<12); a = (a^0xc761c23c) ^ (a>>19); a = (a+0x165667b1) + (a<<5);
-  a = (a+0xd3a2646c) ^ (a<<9);  a = (a+0xfd7046c5) + (a<<3);  a = (a^0xb55a4f09) ^ (a>>16);
-  return a;
-}
-
-uint32_t 
-biomcmc_hashint_9 (uint32_t a)
-{
-  a = (a ^ 61) ^ (a >> 16); a = a + (a << 3); a = a ^ (a >> 4); a = a * 0x27d4eb2d; a = a ^ (a >> 15);
-  return a;
-}
-
-uint64_t 
-biomcmc_hashint_64bits (uint64_t key) /* 64 bits */
-{
-  /* ((key + (key << 3)) + (key << 8)) = key * 265 and ((key + (key << 2)) + (key << 4)) = key * 21 */
-  key = (~key) + (key << 21); key = key ^ (key >> 24);               key = (key + (key << 3)) + (key << 8);
-  key = key ^ (key >> 14);    key = (key + (key << 2)) + (key << 4); key = key ^ (key >> 28);
-  key = key + (key << 31);
-  return key;
-}
-
-uint32_t 
-biomcmc_hashint_64to32 (uint64_t key) /* input is 64 bits but output is 32 bits (good for hash, not for RNG...) */
-{
-  key = (~key) + (key << 18); key = key ^ (key >> 31); key = key * 21;
-  key = key ^ (key >> 11);    key = key + (key << 6);  key = key ^ (key >> 22);
-  return (uint32_t) key;
-}
-
-uint32_t 
-biomcmc_hashint_mix (uint32_t a, uint32_t b, uint32_t c) 
-{
-  a=a-b;  a=a-c;  a=a^(c >> 13);  b=b-c;  b=b-a;  b=b^(a << 8);   c=c-a;  c=c-b;  c=c^(b >> 13);
-  a=a-b;  a=a-c;  a=a^(c >> 12);  b=b-c;  b=b-a;  b=b^(a << 16);  c=c-a;  c=c-b;  c=c^(b >> 5);
-  a=a-b;  a=a-c;  a=a^(c >> 3);   b=b-c;  b=b-a;  b=b^(a << 10);  c=c-a;  c=c-b;  c=c^(b >> 15);
-  return c;
+  return lookup_hashtable_const (labels, key);
 }
 
 uint32_t
-biomcmc_hashstring_1 (unsigned char *str) /* CRC algortihm */
-{ /* ASCII chars use 5 or 6 bits out of the 8 available, thus this function worries more about the lowest 5bits */
-  uint32_t c, highorder, hash = 0;
-  while ((c = *str++)) {
-    highorder = hash & 0xf8000000;  /*extract high-order 5 bits from h */
-    /*shift left by 5 bits, move the highorder 5 bits to the low-order end and XOR into h */
-    hash = ((hash << 5) ^ (highorder >> 27)) ^ c; 
-  }
-  return hash;
-}
-
-uint32_t 
-biomcmc_hashstring_2 (unsigned char *str) /* PJW algorithm */
-{ /* ASCII chars use 5 or 6 bits out of the 8 available, thus this function worries more about the lowest 5bits */
-  uint32_t c, g, hash = 0;
-  while ((c = *str++)) {
-    // The top 4 bits of h are all zero
-    hash = (hash << 4) + c; // shift h 4 bits left, add c
-    g = hash & 0xf0000000;  // get the top 4 bits of h
-    if (g != 0) hash = (hash ^ (g >> 24)) ^ g; // if the top 4 bits aren't zero, move them to the low end of h 
-  }
-  return hash;
-}
-
-uint32_t 
-biomcmc_hashstring_3 (unsigned char *str) /*dbj2 algorithm */
+biomcmc_hashint_4 (uint32_t value)
 {
-  uint32_t c, hash = 5381;
-  while ((c = *str++)) hash = ((hash << 5) + hash) + c; /* hash * 33 + c */
-  return hash;
+  return crpx_hashint_murmurmix (value);
 }
 
-uint32_t 
-biomcmc_hashstring_4 (unsigned char *str) /* dbj2 algorithm with XOR */
+uint32_t
+biomcmc_hashint_mix (uint32_t left, uint32_t right, uint32_t traversal_index)
 {
-  uint32_t c, hash = 5381;
-  while ((c = *str++)) hash = ((hash << 5) + hash) ^ c; /* (hash * 33) XOR c */
-  return hash;
-}
-
-uint32_t 
-biomcmc_hashstring_5 (unsigned char *str) /* sdbm algorithm */
-{ /* hash(i) = hash(i - 1) * 65599 + str[i] */
-  uint32_t c, hash = 0;
-  while ((c = *str++)) hash = c + (hash << 6) + (hash << 16) - hash;
-  return hash;
+  uint32_t values[] = {left, right, traversal_index};
+  return crpx_hash_jenkins (values, sizeof (values));
 }
 
 /* distance matrix functions */

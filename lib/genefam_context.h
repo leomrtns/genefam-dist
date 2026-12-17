@@ -1,6 +1,6 @@
-/* This file is part of genefam-dist.
- * SPDX-License-Identifier: GPL-2.0-or-later
- */
+/* Copyright (C) 2026 Leonardo de Oliveira Martins
+ * SPDX-License-Identifier: MIT */
+
 #ifndef GENEFAM_CONTEXT_H
 #define GENEFAM_CONTEXT_H
 

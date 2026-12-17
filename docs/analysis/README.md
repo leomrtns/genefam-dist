@@ -1,3 +1,8 @@
+<!--
+Copyright (C) 2026 Leonardo de Oliveira Martins
+SPDX-License-Identifier: MIT
+-->
+
 # Analysis reports
 
 These reports describe the exploratory analyses recorded in this repository. Each study directory contains its inputs, scripts, results, and replay instructions. The reported values come from the archived runs, with the software revision recorded for each run.

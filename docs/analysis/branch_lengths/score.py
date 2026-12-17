@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 """Score held-out OMA gene trees against bootstrapped training references."""
 
 import argparse

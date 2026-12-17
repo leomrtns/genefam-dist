@@ -1,3 +1,6 @@
+/* Copyright (C) 2026 Leonardo de Oliveira Martins
+ * SPDX-License-Identifier: MIT */
+
 #ifndef TREESIGNAL_NEWICK_VALIDATION_H
 #define TREESIGNAL_NEWICK_VALIDATION_H
 

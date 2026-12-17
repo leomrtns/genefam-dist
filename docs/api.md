@@ -1,3 +1,8 @@
+<!--
+Copyright (C) 2026 Leonardo de Oliveira Martins
+SPDX-License-Identifier: MIT
+-->
+
 # API and command line
 
 ## Recommended interface
@@ -102,6 +107,11 @@ theoretical upper bounds. These scores use only topology. Every gene label
 must contain a reference species label, using the historical case-insensitive
 matching rule. To use a nonidentity `gene_to_species` mapping for length scores,
 request topology in a separate call with labels that satisfy that rule.
+
+The approximate SPR score can change across releases when several split
+assignments have equal cost. Current builds use Curupixá for these assignments.
+Use the recorded software revision to reproduce the original scores in an
+archived analysis.
 A single-copy family needs at least five represented species for these six
 scores. When there are too few represented species or usable splits, the
 topology vector contains `-1` for every entry.
@@ -208,6 +218,12 @@ insufficient taxon coverage, and the scores are `-1`. Concurrent comparisons
 can read the same parsed tree spaces. Keep the spaces alive and leave them
 unchanged until the comparisons finish. Some allocations in the legacy
 topology and approximate SPR workspaces can still exit on out-of-memory errors.
+
+The standalone programs use Curupixá's random generator. Replaying runs from
+before this change requires the original software revision to recover the same
+random sequence. The low-level C adapters expose opaque random streams and
+discrete samplers. Code that accessed their old internal fields must use the
+published functions and recompile.
 
 ## Command line
 

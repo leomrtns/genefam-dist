@@ -1,3 +1,8 @@
+<!--
+Copyright (C) 2026 Leonardo de Oliveira Martins
+SPDX-License-Identifier: MIT
+-->
+
 # Branch-length-aware gene-family signatures
 
 ## Scope

@@ -1,3 +1,5 @@
+/* Copyright (C) 2017-2026 Leonardo de Oliveira Martins
+ * SPDX-License-Identifier: MIT */
 
 /* from topology_space.c - unused since we must reorder all leaf numbers; easier to use external_hash when *reading* tree file */
 void 

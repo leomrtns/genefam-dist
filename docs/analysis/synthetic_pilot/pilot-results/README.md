@@ -1,3 +1,8 @@
+<!--
+Copyright (C) 2026 Leonardo de Oliveira Martins
+SPDX-License-Identifier: MIT
+-->
+
 # Synthetic tree-spectrum pilot
 
 This pilot ran against `genefam-dist` commit `fb07e72` with Python 3.12.14, DendroPy 5.1.3, NumPy 2.3.5, scikit-learn 1.8.0 and Matplotlib 3.10.8. Use the workflow's [replay commands](../README.md#replay) to regenerate the results in an isolated directory.

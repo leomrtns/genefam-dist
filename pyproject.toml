@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 [build-system]
 requires = ["setuptools>=77", "wheel", "cmake>=3.21"]
 build-backend = "setuptools.build_meta"
@@ -8,8 +11,8 @@ version = "1.0.0"
 description = "Calculate phylogenetic signals for gene-family trees"
 readme = "README.md"
 requires-python = ">=3.11"
-license = "GPL-3.0-or-later"
-license-files = ["LICENSE", "COPYING"]
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
   { name = "Leonardo de Oliveira Martins", email = "leomrtns@gmail.com" },
 ]

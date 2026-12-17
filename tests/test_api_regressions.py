@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 """Input failures must raise exceptions, never terminate the Python process."""
 
 import subprocess

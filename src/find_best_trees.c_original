@@ -1,3 +1,6 @@
+/* Copyright (C) 2018-2026 Leonardo de Oliveira Martins
+ * SPDX-License-Identifier: MIT */
+
 #include <genefam_dist.h> 
 /* based on guenomu/maxtree but also implementing elements from guenomu in ML mode */
 

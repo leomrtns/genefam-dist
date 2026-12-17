@@ -1,16 +1,5 @@
-/* 
- * This file is part of guenomu, a hierarchical Bayesian procedure to estimate the distribution of species trees based
- * on multi-gene families data.
- * Copyright (C) 2009  Leonardo de Oliveira Martins [ leomrtns at gmail.com;  http://www.leomartins.org ]
- *
- * Guenomu is free software; you can redistribute it and/or modify it under the terms of the GNU General Public 
- * License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later
- * version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied 
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more 
- * details (file "COPYING" or http://www.gnu.org/copyleft/gpl.html).
- */
+/* Copyright (C) 2009-2026 Leonardo de Oliveira Martins
+ * SPDX-License-Identifier: MIT */
 
 #include "topology_common.h"
 #include "curupixa_bridge.h"
@@ -311,7 +300,7 @@ update_subtree_bipartitions (topol_node this)
     topol_node tmp = this->left; 
     this->left = this->right; 
     this->right = tmp;
-    hash1 = biomcmc_hashint_4 (hash1); /* there are 9 hash functions implemented; this is the 4-th */
+    hash1 = biomcmc_hashint_4 (hash1);
   }
   else hash2 = biomcmc_hashint_4 (hash2); // only one of them is hashed (the lighter subtree, or the right leaf for cherries)
   if (hash1 > hash2) return hash1 - hash2 + 1; /* avoid numbers out of range; the +1 is arbitrary here, just to avoid zero below */

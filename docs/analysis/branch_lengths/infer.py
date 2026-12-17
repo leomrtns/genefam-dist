@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 """Freeze a small OMA HOG alignment panel and infer its gene trees with IQ-TREE."""
 
 import argparse

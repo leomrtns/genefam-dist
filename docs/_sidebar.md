@@ -1,3 +1,8 @@
+<!--
+Copyright (C) 2026 Leonardo de Oliveira Martins
+SPDX-License-Identifier: MIT
+-->
+
 - [Overview](/README.md)
 - [Tutorial](/tutorial.md)
 - [Python API and command line](/api.md)

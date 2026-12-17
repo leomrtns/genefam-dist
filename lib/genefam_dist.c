@@ -1,15 +1,5 @@
-/* 
- * This file is part of genefam-dist, a library for calculating distances between gene families and species trees. 
- * Copyright (C) 2016  Leonardo de Oliveira Martins [ leomrtns at gmail.com;  http://www.leomartins.org ]
- *
- * genefam-dist is free software; you can redistribute it and/or modify it under the terms of the GNU General Public 
- * License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later
- * version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied 
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more 
- * details (file "COPYING" or http://www.gnu.org/copyleft/gpl.html).
- */
+/* Copyright (C) 2016-2026 Leonardo de Oliveira Martins
+ * SPDX-License-Identifier: MIT */
 
 #include "genefam_context.h"
 #include "curupixa_bridge.h"
@@ -17,10 +7,16 @@
 #include <limits.h>
 #define NDISTS 6
 
+typedef struct {
+  double minimum[NDISTS];
+  double maximum[NDISTS];
+} topology_score_bounds;
+
 static crpx_status collect_topology_scores (topology gene, topology_space species, bool rescale,
                                            double **output, int *length, bool *comparable);
 static crpx_status update_randomized_distances (topology gene, topology species, int n_obs,
-                                                const double *observed, int *pvalues, int n_reps, double *bounds);
+                                                const double *observed, int *pvalues, int n_reps,
+                                                topology_score_bounds *bounds);
 /*! \brief defines upper bound for all distances based on theory, not empirical as p-value above */
 bool calculate_max_distances (topology gt, double *maxd, splitset split);
 /*! \brief copy a topology for calculations which mutate reconciliation or tree state */
@@ -554,20 +550,10 @@ genefam_module_treesignal_from_topology_spaces_rescale (topology_space gene, top
 int
 genefam_module_treesignal_fromtrees (const char *gtree_str, const char *splist_str, double **output_distances)
 {
-  int n_output = 0;
-  topology_space genetree = NULL, sptree = NULL;
+  topology_space genetree = genefam_module_parse_newick_trees (gtree_str, false);
+  topology_space sptree = genefam_module_parse_newick_trees (splist_str, true);
 
-  genetree = genefam_module_parse_newick_trees (gtree_str, false);
-  sptree = genefam_module_parse_newick_trees (splist_str, true);
-  // TODO: reduce sptrees to genetree species here (and notice that afterwards some sptrees may be same)
-  /* 
-  int i;
-  char *s; s = topology_to_string_by_id (genetree->distinct[0], NULL);  printf ("DEBUG2 g: %s\n", s); free(s); 
-  for (i=0; i < sptree->ndistinct; i++) {
-    s = topology_to_string_by_id (sptree->distinct[i], NULL);    printf ("DEBUG2 s[%d]: %s\n", i, s); free(s); 
-  } */
-
-  n_output = genefam_module_treesignal_from_topology_spaces (genetree, sptree, output_distances);
+  int n_output = genefam_module_treesignal_from_topology_spaces (genetree, sptree, output_distances);
   del_topology_space (genetree);
   del_topology_space (sptree);
   return n_output;
@@ -587,6 +573,15 @@ genefam_module_treesignal_fromtrees_rescale (const char *gtree_str, const char *
   del_topology_space (genetree);
   del_topology_space (sptree);
   return n_output;
+}
+
+static void
+include_score_bounds (topology_score_bounds *bounds, const double *scores)
+{
+  for (int k = 0; k < NDISTS; k++) {
+    if (scores[k] < bounds->minimum[k]) bounds->minimum[k] = scores[k];
+    if (scores[k] > bounds->maximum[k]) bounds->maximum[k] = scores[k];
+  }
 }
 
 crpx_status
@@ -619,25 +614,26 @@ genefam_compare_topology_spaces_pvalue (topology_space gene, topology_space spec
     pvalues = calloc ((size_t) count, sizeof (*pvalues));
     if (!pvalues) { status = CRPX_ERROR_ALLOCATION; goto done; }
     working_species = copy_topology_for_calculation (species->distinct[0]);
-    double bounds[2 * NDISTS];
-    for (int k = 0; k < NDISTS; k++) bounds[k] = bounds[k + NDISTS] = observed[k];
-    for (int i = 1; i < species->ndistinct; i++) for (int k = 0; k < NDISTS; k++) {
-      double value = observed[NDISTS * i + k];
-      if (value < bounds[k]) bounds[k] = value;
-      if (value > bounds[NDISTS + k]) bounds[NDISTS + k] = value;
-    }
+    topology_score_bounds bounds;
+    for (int k = 0; k < NDISTS; k++) bounds.minimum[k] = bounds.maximum[k] = observed[k];
+    for (int i = 1; i < species->ndistinct; i++)
+      include_score_bounds (&bounds, observed + NDISTS * i);
 
     status = update_randomized_distances (working_gene, working_species, species->ndistinct,
-                                          observed, pvalues, n_reps, bounds);
+                                          observed, pvalues, n_reps, &bounds);
     if (status != CRPX_OK) goto done;
     int samples = species->ndistinct - 1 + n_reps;
     for (int i = 0; i < count; i++) values[i] = (double) pvalues[i] / samples;
 
-    /* Keep the legacy convention for metrics with a constant observed range. */
+    /* Use a lower bound of -1 for metrics that are nearly constant across the sampled trees. */
     for (int k = 0; k < NDISTS; k++)
-      if (bounds[NDISTS + k] - bounds[k] < 0.00001) bounds[k] = -1.;
-    for (int i = 0; i < species->ndistinct; i++) for (int k = 0; k < NDISTS; k++)
-      values[count + NDISTS * i + k] = (observed[NDISTS * i + k] - bounds[k]) / (bounds[NDISTS + k] - bounds[k]);
+      if (bounds.maximum[k] - bounds.minimum[k] < 0.00001) bounds.minimum[k] = -1.;
+    for (int i = 0; i < species->ndistinct; i++) {
+      for (int k = 0; k < NDISTS; k++) {
+        int index = NDISTS * i + k;
+        values[count + index] = (observed[index] - bounds.minimum[k]) / (bounds.maximum[k] - bounds.minimum[k]);
+      }
+    }
   }
   *output = values;
   *length = 2 * count;
@@ -739,7 +735,7 @@ collect_topology_scores (topology gene, topology_space species, bool rescale,
 
 static crpx_status
 update_randomized_distances (topology gene, topology species, int n_obs,
-                             const double *observed, int *pvalues, int n_reps, double *bounds)
+                             const double *observed, int *pvalues, int n_reps, topology_score_bounds *bounds)
 {
   crpx_rng_stream rng;
   genefam_init_tree_rng (&rng, 0);
@@ -754,10 +750,7 @@ update_randomized_distances (topology gene, topology species, int n_obs,
     if (status != CRPX_OK) break;
     for (int j = 0; j < n_obs; j++) for (int k = 0; k < NDISTS; k++)
       if (observed[NDISTS * j + k] >= scores[k]) pvalues[NDISTS * j + k]++;
-    for (int k = 0; k < NDISTS; k++) {
-      if (bounds[k] > scores[k]) bounds[k] = scores[k];
-      if (bounds[NDISTS + k] < scores[k]) bounds[NDISTS + k] = scores[k];
-    }
+    include_score_bounds (bounds, scores);
   }
   del_splitset (workspace);
   return status;
@@ -782,44 +775,43 @@ calculate_max_distances (topology gt, double *maxd, splitset split)
   return true;
 }
 
+/* Append one serialized tree, taking ownership of its string. The length excludes the terminating NUL. */
+static void
+append_newick_tree (char **list, size_t *length, char *newick)
+{
+  const char *separator = *length ? " " : "";
+  size_t added_length = strlen (separator) + strlen (newick) + 1; /* Include the semicolon. */
+  *list = biomcmc_realloc (*list, *length + added_length + 1);
+  snprintf (*list + *length, added_length + 1, "%s%s;", separator, newick);
+  *length += added_length;
+  free (newick);
+}
+
 char*
 genefam_module_randomise_trees_with_spr (const char *splist_str, int n_copies, int n_spr)
 {
-  topology_space strees = NULL;
-  topology randtree;
-  int n_strees, i, j, k;
-  size_t  new_str_size;
-  char *s, *output_tree_string;
   crpx_rng_stream rng;
-
   genefam_init_tree_rng (&rng, 0);
-  strees = genefam_module_parse_newick_trees (splist_str, true);
-  n_strees = strees->ndistinct;
+  topology_space strees = genefam_module_parse_newick_trees (splist_str, true);
+  int original_count = strees->ndistinct;
 
-  for (i=0; i < n_strees; i++) for (j = 0; j < n_copies; j++) {
-    randtree = new_topology (strees->distinct[0]->nleaves);
-    copy_topology_from_topology (randtree, strees->distinct[i]);
-    randtree->taxlabel = strees->taxlabel; /* taxlabel is shared among all topologies */
-    strees->taxlabel->ref_counter++;    /* since it is shared, it cannot be deleted if still in use */
+  for (int i = 0; i < original_count; i++) {
+    for (int j = 0; j < n_copies; j++) {
+      topology randtree = new_topology (strees->distinct[0]->nleaves);
+      copy_topology_from_topology (randtree, strees->distinct[i]);
+      randtree->taxlabel = strees->taxlabel;
+      strees->taxlabel->ref_counter++;
 
-    for (k = 0; k < n_spr; k++) genefam_topology_apply_spr_unrooted (randtree, false, &rng);
-    add_topology_to_topology_space_if_distinct (randtree, strees, true); /* 'true' means that different rootings are treated as distinct trees */
+      for (int k = 0; k < n_spr; k++) genefam_topology_apply_spr_unrooted (randtree, false, &rng);
+      /* Preserve different rootings as distinct reference trees. */
+      add_topology_to_topology_space_if_distinct (randtree, strees, true);
+    }
   }
 
-  s = topology_to_string_by_name (strees->distinct[0], NULL); /* second parameter is vector with branch lengths */
-  new_str_size = strlen (s) + 2; /* semicolon and terminating NUL */
-  output_tree_string = (char*) biomcmc_malloc (new_str_size);
-  snprintf (output_tree_string, new_str_size, "%s;", s);
-  free (s);
-  for (i=1; i < strees->ndistinct; i++) {
-    size_t current_size = strlen (output_tree_string);
-    s = topology_to_string_by_name (strees->distinct[i], NULL);
-    new_str_size = current_size + strlen (s) + 3; /* space, semicolon, NUL */
-    output_tree_string = (char*) biomcmc_realloc (output_tree_string, new_str_size);
-    snprintf (output_tree_string + current_size, new_str_size - current_size, " %s;", s);
-    free (s);
-  }
-
+  char *output_tree_string = NULL;
+  size_t output_length = 0;
+  for (int i = 0; i < strees->ndistinct; i++)
+    append_newick_tree (&output_tree_string, &output_length, topology_to_string_by_name (strees->distinct[i], NULL));
   del_topology_space (strees);
 
   return output_tree_string;
@@ -828,40 +820,26 @@ genefam_module_randomise_trees_with_spr (const char *splist_str, int n_copies, i
 char*
 genefam_module_generate_spr_trees (int n_leaves, int n_iter, int n_spr)
 {
-  topology origtree, randtree; /* these trees don't have taxa labels */
-  char *s, *output_tree_string;
-  int i, j;
-  size_t  new_str_size;
-  splitset split;
+  if (n_leaves < 4) n_leaves = 4;
+  if (n_iter < 0) n_iter = 0;
+  if (!n_spr) n_spr = n_leaves - 3;
   crpx_rng_stream rng;
-
-  if (n_leaves < 4) n_leaves = 4; 
-  if (n_iter < 0) n_iter = 0; 
-  if (!n_spr) n_spr = n_leaves - 3; 
   genefam_init_tree_rng (&rng, 0);
-  split = new_splitset_dSPR (n_leaves);
-  origtree = new_topology (n_leaves);
-  randtree = new_topology (n_leaves);
+  splitset split = new_splitset_dSPR (n_leaves);
+  topology origtree = new_topology (n_leaves);
+  topology randtree = new_topology (n_leaves);
 
+  char *output_tree_string = NULL;
+  size_t output_length = 0;
   genefam_randomize_topology (randtree, &rng);
-  s = topology_to_string_create_name (randtree, NULL); /* second parameter is vector with branch lengths */
-  new_str_size = strlen (s) + 2; /* semicolon and terminating NUL */
-  output_tree_string = (char*) biomcmc_malloc (new_str_size);
-  snprintf (output_tree_string, new_str_size, "%s;", s);
-  free (s);
+  append_newick_tree (&output_tree_string, &output_length, topology_to_string_create_name (randtree, NULL));
 
-  for (i=0; i < n_iter; i++) {
+  for (int i = 0; i < n_iter; i++) {
     copy_topology_from_topology (origtree, randtree);
     do {
-      for (j = 0; j < n_spr; j++) genefam_topology_apply_spr_unrooted (randtree, false, &rng);
+      for (int j = 0; j < n_spr; j++) genefam_topology_apply_spr_unrooted (randtree, false, &rng);
     } while (topology_is_equal_unrooted (origtree, randtree, split, false));
-    /* add random tree to list (string) */
-    size_t current_size = strlen (output_tree_string);
-    s = topology_to_string_create_name (randtree, NULL);
-    new_str_size = current_size + strlen (s) + 3; /* space, semicolon, NUL */
-    output_tree_string = (char*) biomcmc_realloc (output_tree_string, new_str_size);
-    snprintf (output_tree_string + current_size, new_str_size - current_size, " %s;", s);
-    free (s);
+    append_newick_tree (&output_tree_string, &output_length, topology_to_string_create_name (randtree, NULL));
   }
 
   del_topology (randtree);

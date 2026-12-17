@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 """Align OMA gene families from paired amino-acid and ProstT5 3Di FASTA files.
 
 The input is produced by ``download_oma_hogs.py --sequence-type all``. For

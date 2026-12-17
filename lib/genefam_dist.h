@@ -1,15 +1,5 @@
-/* 
- * This file is part of genefam-dist, a library for calculating distances between gene families and species trees. 
- * Copyright (C) 2016  Leonardo de Oliveira Martins [ leomrtns at gmail.com;  http://www.leomartins.org ]
- *
- * genefam-dist is free software; you can redistribute it and/or modify it under the terms of the GNU General Public 
- * License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later
- * version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied 
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more 
- * details (file "COPYING" or http://www.gnu.org/copyleft/gpl.html).
- */
+/* Copyright (C) 2016-2026 Leonardo de Oliveira Martins
+ * SPDX-License-Identifier: MIT */
 
 /*! \file genefam_dist.h 
  *  \brief biomcmc library interface to external programs, specific to genefam_dist repo.
@@ -33,7 +23,6 @@
 #include "bipartition.h"  // called by topology_common.h
 #include "topology_common.h" // called by topology_mrca.h, topology_build.h and topology_splitset.h
 #include "topology_splitset.h" // called by topology_space.h
-#include "random_number_gen.h" // called by random_number.h
 #include "random_number.h"   // called by topology_build.h
 #include "empirical_frequency.h" // called by topology_mrca.h, nexus_common.h  and alignment.h 
 #endif // of THESE_ARE_COMMENTS

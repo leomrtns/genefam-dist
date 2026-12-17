@@ -1,3 +1,6 @@
+# Copyright (C) 2016-2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 2018.02.20
 		* bug on lowlevel_randomise_trees_with_spr_string: can't handle same tree repeated, as input, it seems 
 2016.08.05

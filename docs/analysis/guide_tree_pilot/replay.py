@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 """Verify the archived Newick inputs and replay both guide-tree pilots."""
 
 import argparse

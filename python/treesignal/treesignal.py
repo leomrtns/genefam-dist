@@ -1,8 +1,17 @@
+# Copyright (C) 2016-2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 from . import _treesignalc
 from .analysis import _context_options
 
 import dendropy
 import numpy
+
+
+def _topology_newick(tree):
+    """Write topology for the legacy parser, which expects unquoted labels."""
+    return tree.as_string(schema="newick", suppress_edge_lengths=True).rstrip().replace("'", "")
+
 
 class TreeSignal(object):
     """
@@ -38,24 +47,15 @@ class TreeSignal(object):
 
     def __call__(self, genetree = None, string = False):
         options = _context_options(self.context)
+        replicate_args = (self.replicates,) if self.replicates > 1 else ()
         if genetree is None:
-            feat_matrix = []
-            if (self.replicates > 1): # p-value needs an extra term
-                for gtree in self.sp_trees: # dendropy adds quotes whenever there's underscores
-                    gt_string = gtree.as_string(schema="newick",suppress_edge_lengths=True).rstrip().replace("'","")
-                    feat_matrix.append(self.spectrum_fromtrees(gt_string, self.sp_string, self.replicates, **options))
-            else: # unscaled or divided by theoretical maximum
-                for gtree in self.sp_trees: # dendropy adds quotes whenever there's underscores
-                    gt_string = gtree.as_string(schema="newick",suppress_edge_lengths=True).rstrip().replace("'","")
-                    feat_matrix.append(self.spectrum_fromtrees(gt_string, self.sp_string, **options))
-            return numpy.array(feat_matrix)
-        else:
-            if not string: # dendropy Tree object
-                genetree = genetree.as_string(schema="newick",suppress_edge_lengths=True).rstrip().replace("'", "")
-            if (self.replicates > 1): # p-value needs an extra term
-                return numpy.array(self.spectrum_fromtrees(genetree, self.sp_string, self.replicates, **options))
-            else:
-                return numpy.array(self.spectrum_fromtrees(genetree, self.sp_string, **options))
+            spectra = [self.spectrum_fromtrees(_topology_newick(tree), self.sp_string,
+                                             *replicate_args, **options)
+                       for tree in self.sp_trees]
+            return numpy.array(spectra)
+        if not string:
+            genetree = _topology_newick(genetree)
+        return numpy.array(self.spectrum_fromtrees(genetree, self.sp_string, *replicate_args, **options))
 
     def update_sptrees_from_string(self, sp_string = None):
         self.sp_string = sp_string
@@ -63,9 +63,9 @@ class TreeSignal(object):
 
     def update_spstring_from_trees(self, sp_trees = None):
         self.sp_trees = dendropy.TreeList(sp_trees)
-        self.sp_string = self.sp_trees[0].as_string("newick",suppress_edge_lengths=True).rstrip().replace("'", "")
+        self.sp_string = _topology_newick(self.sp_trees[0])
         for i in range (1,len(self.sp_trees)):
-            self.sp_string += self.sp_trees[i].as_string("newick",suppress_edge_lengths=True).rstrip().replace("'", "")
+            self.sp_string += _topology_newick(self.sp_trees[i])
 
     def generate_sptrees(self, n_species = 16, chain_size = 100, n_spr = 1):
         if n_species < 4:

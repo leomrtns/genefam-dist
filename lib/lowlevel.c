@@ -1,22 +1,16 @@
-/* 
- * This file is part of guenomu, a hierarchical Bayesian procedure to estimate the distribution of species trees based
- * on multi-gene families data.
- * Copyright (C) 2009  Leonardo de Oliveira Martins [ leomrtns at gmail.com;  http://www.leomartins.org ]
- *
- * Guenomu is free software; you can redistribute it and/or modify it under the terms of the GNU General Public 
- * License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later
- * version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied 
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more 
- * details (file "COPYING" or http://www.gnu.org/copyleft/gpl.html).
- */
+/* Copyright (C) 2009-2026 Leonardo de Oliveira Martins
+ * SPDX-License-Identifier: MIT */
 
-/*! \file lowlevel.c 
- *  \brief Lowest level basic functions, that should be available to all other modules. 
- */
+/* Shared memory, text input, and assignment helpers for the native library. */
+
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
 
 #include "lowlevel.h"
+#include <curupixa/assignment.h>
+#include <errno.h>
+#include <limits.h>
 
 /* error-safe memory allocation functions */
 void *
@@ -91,61 +85,28 @@ compare_double_decreasing (const void *a, const void *b)
   return 0;
 }
 
-/* \brief size, in bytes, when extending the buffer of biomcmc_getline() */
-#define MIN_CHUNK 64
 int
 biomcmc_getline (char **lineptr, size_t *n, FILE *stream)
 {
-  int nchars_avail;    /* Allocated but unused chars in *LINEPTR.  */
-  char *read_pos;      /* Where we're reading into *LINEPTR. */
-
   if (!lineptr) biomcmc_error ("NULL pointer sent to biomcmc_getline() as target string");
   if (!n)       biomcmc_error ("string length unavailable to biomcmc_getline()");
   if (!stream)  biomcmc_error ("lack of input file in biomcmc_getline()");
 
-  if (!(*lineptr)) {
-    *n = MIN_CHUNK;
-    *lineptr = (char *) biomcmc_malloc (*n);
+  ssize_t length = getline (lineptr, n, stream);
+  if (length < 0 || ferror (stream)) return -1;
+  char *line = *lineptr;
+  char *carriage_return = memchr (line, '\r', (size_t) length);
+  if (carriage_return) {
+    /* Treat CR as a line delimiter and leave any later bytes for the next call. */
+    ssize_t through_carriage_return = carriage_return - line + 1;
+    for (ssize_t i = length; i > through_carriage_return; i--)
+      if (ungetc ((unsigned char) line[i - 1], stream) == EOF) return -1;
+    carriage_return[0] = '\n';
+    carriage_return[1] = '\0';
+    length = through_carriage_return;
   }
-  nchars_avail = *n;
-  read_pos = *lineptr;
-
-  for (;;) {
-    register int c = getc (stream);
-
-    /* We always want at least one char left in the buffer, since we always (unless we get an error while reading the 
-     * first char) NUL-terminate the line buffer.  
-     */
-    if ((*lineptr + *n) != (read_pos + nchars_avail)) 
-      biomcmc_error ("problem setting string size in biomcmc_getline()");
-    if (nchars_avail < 2) {
-      if (*n > MIN_CHUNK) (*n) *= 2;
-      else (*n) += MIN_CHUNK;
-
-      nchars_avail = *n + *lineptr - read_pos;
-      *lineptr = (char *) biomcmc_realloc ((char*) *lineptr, *n);
-      read_pos = *n - nchars_avail + *lineptr;
-      if ((*lineptr + *n) != (read_pos + nchars_avail)) 
-        biomcmc_error ("problem setting string size in biomcmc_getline()");
-    }
-
-    if (ferror (stream)) return -1;
-
-    if (c == EOF) {
-      /* Return partial line, if any.  */
-      if (read_pos == *lineptr) return -1;
-      else break;
-    }
-
-    if (c == '\r') c = '\n';
-    *read_pos++ = c; 
-    nchars_avail--;
-    if (c == '\n') break;
-  }
-
-  /* Done - NUL terminate and return the number of chars read.  */
-  *read_pos = '\0';
-  return (read_pos - (*lineptr));
+  if (length > INT_MAX) { errno = EOVERFLOW; return -1; }
+  return (int) length;
 }
 
 char_vector
@@ -402,49 +363,32 @@ char_vector_reduce_to_valid_strings (char_vector vec, int *valid, int n_valid)
   vec->nchars = (size_t*) biomcmc_realloc ((size_t*) vec->nchars, n_valid * sizeof (size_t));
 }  
 
-/* The hungarian method below is copied from http://www.informatik.uni-freiburg.de/~stachnis/misc.html
- * The (edited) original message follows:
- *
- ** libhungarian by Cyrill Stachniss, 2004  Solving the Minimum Assignment Problem using the 
- ** Hungarian Method.         ** This file may be freely copied and distributed! **
- **
- ** Parts of the used code was originally provided by the "Stanford GraphGase", but I made changes to this code.
- ** As asked by  the copyright node of the "Stanford GraphGase", I hereby proclaim that this file are *NOT* part of the
- ** "Stanford GraphGase" distrubition! */
-
 void
 hungarian_reset (hungarian p)
 {
-  int i, j;
-
-  for (i = 0; i < p->size; i++) {
-    p->col_mate[i] = p->unchosen_row[i] = p->row_dec[i] = p->slack_row[i] = p->row_mate[i] = p->parent_row[i] = p->col_inc[i] = p->slack[i] = 0;
-    for (j = 0; j < p->size; j++) p->cost[i][j] = 0;
-  }
-  p->final_cost = 0;
+  size_t bytes = (size_t) p->size * sizeof (int);
+  for (int i = 0; i < p->size; i++) memset (p->cost[i], 0, bytes);
+  int *const vectors[] = {p->col_mate, p->row_mate, p->row_dec, p->col_inc,
+                         p->unchosen_row, p->parent_row, p->slack_row, p->slack};
+  for (size_t i = 0; i < sizeof (vectors) / sizeof (*vectors); i++) memset (vectors[i], 0, bytes);
+  p->initial_cost = p->final_cost = 0;
 }
 
 hungarian
 new_hungarian (int size)
 {
-  int i;
-  hungarian p;
-
-  p = (hungarian) biomcmc_malloc (sizeof (struct hungarian_struct)); 
-  p->size = size; /* n_rows = n_columns; if it's not, fill with zeroes (no cost) */
-  p->cost = (int**) biomcmc_malloc (size * sizeof (int*));
-  for (i = 0; i < p->size; i++)
-    p->cost[i] = (int*) biomcmc_malloc (size * sizeof (int));
-  /* edges would be assignment_matrix[ i * ncols + col_mate[i] ] = true; and other elems "false" (but we don't use the matrix notation) */
-  p->col_mate     = (int*) biomcmc_malloc (size * sizeof (int)); /* for a given row node, col_mate[row] is the assigned col node */
-  p->unchosen_row = (int*) biomcmc_malloc (size * sizeof (int));
-  p->row_dec      = (int*) biomcmc_malloc (size * sizeof (int));
-  p->slack_row    = (int*) biomcmc_malloc (size * sizeof (int));
-  p->row_mate     = (int*) biomcmc_malloc (size * sizeof (int));
-  p->parent_row   = (int*) biomcmc_malloc (size * sizeof (int));
-  p->col_inc      = (int*) biomcmc_malloc (size * sizeof (int));
-  p->slack        = (int*) biomcmc_malloc (size * sizeof (int));
-
+  if (size < 0) biomcmc_error ("invalid assignment size");
+  size_t capacity = size > 0 ? (size_t) size : 1;
+  if (capacity > SIZE_MAX / sizeof (int *) || capacity > SIZE_MAX / sizeof (int))
+    biomcmc_error ("assignment size exceeds the allocation range");
+  hungarian p = biomcmc_malloc (sizeof (*p));
+  p->size = size;
+  p->cost = biomcmc_malloc (capacity * sizeof (*p->cost));
+  for (int i = 0; i < size; i++) p->cost[i] = biomcmc_malloc (capacity * sizeof (**p->cost));
+  int **const vectors[] = {&p->col_mate, &p->row_mate, &p->row_dec, &p->col_inc,
+                          &p->unchosen_row, &p->parent_row, &p->slack_row, &p->slack};
+  for (size_t i = 0; i < sizeof (vectors) / sizeof (*vectors); i++)
+    *vectors[i] = biomcmc_malloc (capacity * sizeof (int));
   hungarian_reset (p);
   return p;
 }
@@ -452,158 +396,154 @@ new_hungarian (int size)
 void
 hungarian_update_cost (hungarian p, int row, int col, int cost)
 {
-  if (row >= p->size) return;
-  if (col >= p->size) return;
-  p->cost[row][col] = cost;
+  if (row >= 0 && row < p->size && col >= 0 && col < p->size) p->cost[row][col] = cost;
 }
 
-void 
+void
 del_hungarian (hungarian p)
 {
-  int i;
   if (!p) return;
-  if (p->cost) {
-    for (i = p->size - 1; i >= 0; i--) if (p->cost[i]) free (p->cost[i]);
-    free (p->cost);
-  }
-  free (p->col_mate); /* this is the important one, with i assigned to col_mate[i] */
-  free (p->slack);
-  free (p->col_inc);
-  free (p->parent_row);
-  free (p->row_mate);
-  free (p->slack_row);
-  free (p->row_dec);
-  free (p->unchosen_row);
+  for (int i = 0; i < p->size; i++) free (p->cost[i]);
+  void *const buffers[] = {p->cost, p->col_mate, p->row_mate, p->row_dec, p->col_inc,
+                          p->unchosen_row, p->parent_row, p->slack_row, p->slack};
+  for (size_t i = 0; i < sizeof (buffers) / sizeof (*buffers); i++) free (buffers[i]);
   free (p);
 }
 
-void 
+/* Row minima give a lower bound on the assignment cost. The historical greedy
+ * order is already optimal whenever it can assign each row its minimum. */
+static bool
+match_row_minima (const double *costs, size_t size, hungarian p, size_t *matches, double *total)
+{
+  *total = 0.;
+  bool complete = true;
+  for (size_t column = 0; column < size; column++) p->row_mate[column] = -1;
+  for (size_t row = 0; row < size; row++) {
+    const double *choices = costs + row * size;
+    double minimum = choices[0];
+    for (size_t column = 1; column < size; column++)
+      if (choices[column] < minimum) minimum = choices[column];
+    size_t column = 0;
+    while (column < size && (choices[column] != minimum || p->row_mate[column] >= 0)) column++;
+    if (column == size || minimum > INT_MAX) {
+      matches[row] = SIZE_MAX;
+      complete = false;
+      continue;
+    }
+    p->row_mate[column] = (int) row;
+    p->row_dec[row] = (int) minimum;
+    matches[row] = column;
+    *total += minimum;
+  }
+  for (size_t column = 0; column < size; column++) p->col_inc[column] = 0;
+  return complete;
+}
+
+/* Every perfect matching among zero reduced costs has the same optimum.
+ * Start with the still-feasible greedy choices, then visit rows and columns
+ * in legacy order to choose a completion among those equal-cost optima. */
+static bool
+complete_optimal_match (const double *reduced, size_t size, hungarian p, size_t *matches)
+{
+  for (size_t column = 0; column < size; column++) p->row_mate[column] = -1;
+  for (size_t row = 0; row < size; row++) {
+    int preferred = p->slack_row[row];
+    matches[row] = SIZE_MAX;
+    if (preferred >= 0 && reduced[row * size + (size_t) preferred] == 0.) {
+      matches[row] = (size_t) preferred;
+      p->row_mate[preferred] = (int) row;
+    }
+  }
+  for (;;) {
+    size_t pending = 0;
+    for (size_t i = 0; i < size; i++) {
+      p->parent_row[i] = -1;
+      p->slack[i] = matches[i] == SIZE_MAX;
+      if (p->slack[i]) p->unchosen_row[pending++] = (int) i;
+    }
+    if (!pending) return true;
+    size_t sink = SIZE_MAX;
+    for (size_t next = 0; next < pending && sink == SIZE_MAX; next++) {
+      int row = p->unchosen_row[next];
+      for (size_t column = 0; column < size; column++) {
+        if (p->parent_row[column] >= 0 || reduced[(size_t) row * size + column] != 0.) continue;
+        p->parent_row[column] = row;
+        int matched = p->row_mate[column];
+        if (matched < 0) { sink = column; break; }
+        if (!p->slack[matched]) {
+          p->slack[matched] = 1;
+          p->unchosen_row[pending++] = matched;
+        }
+      }
+    }
+    if (sink == SIZE_MAX) return false;
+    while (sink != SIZE_MAX) {
+      int row = p->parent_row[sink];
+      size_t previous = matches[row];
+      matches[row] = sink;
+      p->row_mate[sink] = row;
+      sink = previous;
+    }
+  }
+}
+
+void
 hungarian_solve (hungarian p, int this_size)
 {
-  int i, j, nrows = this_size, ncols = this_size, k, l, s, t, q, unmatched;
-  p->final_cost = p->initial_cost = 0;
+  p->initial_cost = 0;
+  p->final_cost = -1;
+  if (this_size < 0 || this_size > p->size) return;
+  if (this_size == 0) { p->final_cost = 0; return; }
+  size_t size = (size_t) this_size;
+  if (size > SIZE_MAX / size / sizeof (double) || size > SIZE_MAX / sizeof (size_t)) return;
+  double *costs = malloc (size * size * sizeof (*costs));
+  size_t *matches = malloc (size * sizeof (*matches));
+  crpx_assignment_workspace *workspace = NULL;
+  if (!costs || !matches) goto done;
 
-  if (this_size > p->size) { p->final_cost = -1; return; } /* we don't call biomcmc_error(), but it *is* an error! */
-
-  for (l = 0; l < ncols; l++) { // Begin subtract column minima in order to start with lots of zeroes 12
-    s = p->cost[0][l];
-    for (k = 1; k < nrows; k++) if (p->cost[k][l] < s) s = p->cost[k][l];
-    p->initial_cost += s; /* this should be added to final_cost to have classical assignment cost; here we distinguish them */
-    if (s!=0)	for (k = 0; k < nrows; k++) p->cost[k][l] -= s;
-  } // End subtract column minima in order to start with lots of zeroes 12
- 
-  /*for (i=0;i<nrows; i++) {
-    for (j=0;j<ncols; j++) printf ("%4d ", p->cost[i][j]);
-    printf (" DEBUGcost\n");
-  }  // DEBUG */ 
-
-  // Begin initial state 16
-  t=0;
-  for (l = 0; l < ncols; l++)  { // n => num_cols
-    p->row_mate[l]= -1;
-    p->parent_row[l]= -1;
-    p->col_inc[l]=0;
-    p->slack[l]= 0x7FFFFFFF;
+  int64_t baseline = 0;
+  for (size_t column = 0; column < size; column++) {
+    int minimum = p->cost[0][column];
+    for (size_t row = 1; row < size; row++)
+      if (p->cost[row][column] < minimum) minimum = p->cost[row][column];
+    baseline += minimum;
+    for (size_t row = 0; row < size; row++)
+      costs[row * size + column] = (double) p->cost[row][column] - minimum;
   }
-  for (k = 0; k < nrows; k++) { // m => num_rows
-    s = p->cost[k][0];
-    for (l = 1; l < ncols; l++) if (p->cost[k][l] < s) s = p->cost[k][l];
-    p->row_dec[k]=s;
-    for (l = 0; l < ncols; l++) if ((s==p->cost[k][l]) && (p->row_mate[l] < 0)) {
-      p->col_mate[k] = l;
-      p->row_mate[l] = k;  // fprintf(stderr, "matching col %d==row %d\n",l,k);
-      goto row_done;
+  if (baseline < INT_MIN || baseline > INT_MAX) goto done;
+
+  double total;
+  if (!match_row_minima (costs, size, p, matches, &total)) {
+    for (size_t i = 0; i < size; i++)
+      p->slack_row[i] = matches[i] == SIZE_MAX ? -1 : (int) matches[i];
+    if (crpx_assignment_workspace_new (size, size, &workspace) != CRPX_OK ||
+        crpx_assignment_jv_with_workspace (workspace, costs, size, size, matches, &total) != CRPX_OK)
+      goto done;
+    for (size_t i = 0; i < size; i++) {
+      long double row = workspace->row_potential[i], column = -workspace->column_potential[i];
+      if (row < INT_MIN || row > INT_MAX || column < INT_MIN || column > INT_MAX) goto done;
+      p->row_dec[i] = (int) row;
+      p->col_inc[i] = (int) column;
     }
-    p->col_mate[k] = -1;  // fprintf(stderr, "node %d: unmatched row %d\n",t,k);
-    p->unchosen_row[t++] = k;
-row_done:
-    ;
   }
-  // End initial state 16
+  if (total < 0. || total > INT_MAX || baseline + total > INT_MAX) goto done;
 
-  // Begin Hungarian algorithm 18
-  if (t==0)    goto done;
-  unmatched=t;
-  while (1) {
-    q=0; // fprintf(stderr, "Matched %d rows.\n",m-t);
-    while (1)	{
-      while (q<t) {
-         { // Begin explore node q of the forest 19
-          k = p->unchosen_row[q];
-          s=p->row_dec[k];
-          for (l=0;l<ncols;l++) if (p->slack[l]) {
-            int del;
-            del = p->cost[k][l] - s + p->col_inc[l];
-            if (del < p->slack[l]) {
-              if (del==0) {
-                if (p->row_mate[l]<0)  goto breakthru;
-                p->slack[l]=0;
-                p->parent_row[l]=k; // fprintf(stderr, "node %d: row %d==col %d--row %d\n", t,row_mate[l],l,k);
-                p->unchosen_row[t++]=p->row_mate[l];
-              }
-              else { p->slack[l]=del; p->slack_row[l]=k; }
-            }
-          }
-         } // End explore node q of the forest 19
-        q++;
-      }
-
-      // Begin introduce a new zero into the matrix 21
-      s = 0x7FFFFFFF;
-      for (l = 0;l < ncols; l++) if (p->slack[l] && p->slack[l] < s) s = p->slack[l];
-      for (q = 0; q < t; q++) p->row_dec[ p->unchosen_row[q] ] += s;
-      for (l = 0; l < ncols; l++) if (p->slack[l]) {
-        p->slack[l]-=s;
-        if (p->slack[l]==0) {  // Begin look at a new zero 22
-          k = p->slack_row[l]; // fprintf(stderr, "Decreasing uncovered elements by %d produces zero at [%d,%d]\n", s,k,l);
-          if (p->row_mate[l]<0)  {
-            for (j=l+1;j<ncols;j++)  if (p->slack[j]==0) p->col_inc[j]+=s;
-            goto breakthru;
-          }
-          else {
-            p->parent_row[l]=k; // fprintf(stderr, "node %d: row %d==col %d--row %d\n",t,row_mate[l],l,k);
-            p->unchosen_row[t++]=p->row_mate[l];
-          }
-        } // End look at a new zero 22
-
-      }
-      else  p->col_inc[l]+=s;
-      // End introduce a new zero into the matrix 21
-    }
-breakthru:
-    // fprintf(stderr, "Breakthrough at node %d of %d!\n",q,t);
-    while (1)	{    // Begin update the matching 20
-      j=p->col_mate[k];
-      p->col_mate[k]=l;
-      p->row_mate[l]=k; // fprintf(stderr, "rematching col %d==row %d\n",l,k);
-      if (j<0)   break;
-      k=p->parent_row[j];
-      l=j;
-    }    // End update the matching 20
-    if (--unmatched==0)	goto done;
-    // Begin get ready for another stage 17
-    t=0;
-    for (l=0;l<ncols;l++) {
-      p->parent_row[l]= -1;
-      p->slack[l]=0x7FFFFFFF;
-    }
-    for (k=0;k<nrows;k++) if (p->col_mate[k]<0) p->unchosen_row[t++]=k; // fprintf(stderr, "node %d: unmatched row %d\n",t,k);
-    // End get ready for another stage 17
+  for (size_t row = 0; row < size; row++) for (size_t column = 0; column < size; column++) {
+    double reduced = costs[row * size + column] - p->row_dec[row] + p->col_inc[column];
+    if (reduced < 0. || reduced > INT_MAX) goto done;
+    costs[row * size + column] = reduced;
   }
+  if (workspace && !complete_optimal_match (costs, size, p, matches))
+    memcpy (matches, workspace->row_column, size * sizeof (*matches));
+  for (size_t row = 0; row < size; row++) {
+    p->col_mate[row] = (int) matches[row];
+    p->row_mate[matches[row]] = (int) row;
+    for (size_t column = 0; column < size; column++) p->cost[row][column] = (int) costs[row * size + column];
+  }
+  p->initial_cost = (int) baseline;
+  p->final_cost = (int) total;
 done:
-  // Begin doublecheck the solution 23
-  for (k = 0; k < nrows; k++) for (l=0;l<ncols;l++) if (p->cost[k][l] < p->row_dec[k] - p->col_inc[l]) { p->final_cost = -1; printf ("\n**\n"); return;}
-  for (k = 0; k < nrows; k++) {
-    l=p->col_mate[k];
-    if ((l < 0) || (p->cost[k][l] != p->row_dec[k] - p->col_inc[l])) { p->final_cost = -1; return; }
-  }
-  k=0;
-  for (l=0;l<ncols;l++) if (p->col_inc[l])  k++;
-  if (k>nrows) { p->final_cost = -1; return; }
-  // End doublecheck the solution 23
-  // End Hungarian algorithm 18
-
-  for (k = 0; k < nrows; ++k) for (l = 0; l < ncols; ++l) p->cost[k][l] = p->cost[k][l] - p->row_dec[k] + p->col_inc[l];
-  for (i = 0; i < nrows; i++) p->final_cost += p->row_dec[i];
-  for (i = 0; i < ncols; i++) p->final_cost -= p->col_inc[i]; // fprintf(stderr, "Cost is %d\n",cost);
+  crpx_assignment_workspace_free (workspace);
+  free (matches);
+  free (costs);
 }

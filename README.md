@@ -1,3 +1,8 @@
+<!--
+Copyright (C) 2016-2026 Leonardo de Oliveira Martins
+SPDX-License-Identifier: MIT
+-->
+
 # genefam_dist
 
 The main goal of *genefam_dist* is to describe the "tree signal" of a gene family, which is a vector of 'scores' describing how well
@@ -296,9 +301,6 @@ Notice that our current implementations of these distances can work on mul-trees
 ![](notebooks/performance_hdist.png)
 ![](notebooks/performance_spr_rf.png)
 
-## License 
-Copyright (C) 2016-today  [Leonardo de Oliveira Martins](https://github.com/leomrtns)
+## License
 
-genefam-dist is free software; you can redistribute it and/or modify it under the terms of the GNU General Public
-License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later
-version (http://www.gnu.org/copyleft/gpl.html).
+genefam-dist is licensed under the MIT License. The Python package includes notices for bundled Curupixá code. The GNU build tools, archived manuscript, and research data carry their own terms. [MIT License](LICENSE) · [License scope](LICENSES/README.md)

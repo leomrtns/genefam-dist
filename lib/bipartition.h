@@ -1,16 +1,5 @@
-/* 
- * This file is part of guenomu, a hierarchical Bayesian procedure to estimate the distribution of species trees based
- * on multi-gene families data.
- * Copyright (C) 2009  Leonardo de Oliveira Martins [ leomrtns at gmail.com;  http://www.leomartins.org ]
- *
- * Guenomu is free software; you can redistribute it and/or modify it under the terms of the GNU General Public 
- * License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later
- * version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied 
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more 
- * details (file "COPYING" or http://www.gnu.org/copyleft/gpl.html).
- */
+/* Copyright (C) 2009-2026 Leonardo de Oliveira Martins
+ * SPDX-License-Identifier: MIT */
 
 /*! \file bipartition.h 
  *  \brief Unary/binary operators on arbitrarily-sized bitstrings (strings of zeros and ones) like split bipartitions
@@ -26,7 +15,6 @@
 typedef struct bipartition_struct* bipartition;
 typedef struct bipsize_struct* bipsize;
 typedef struct bip_hashtable_struct* bip_hashtable;
-typedef struct bip_hashitem_struct* bip_hashitem;
 typedef bipartition* tripartition; /* just a vector of size 3 */
 
 /*! \brief Bit-string representation of splits. */
@@ -52,22 +40,12 @@ struct bipsize_struct
   int ref_counter;
 };
 
-/*! \brief Hash table of bipartitions (see hashtable.h for original version, with string keys and integer values) */
-struct bip_hashtable_struct 
-{ 
-  int size; /*! \brief Table size. */
-  int probelength;  /*! \brief Number of collisions before empty slot is found. */
-  int maxfreq; /*! \brief frequency (integer) of most frequent bipartition */
-  uint32_t h; /*! \brief Value set by hash(). Used in hash1() and hash2() to avoid calling hash() again. */
-  uint32_t a1, a2, b1, b2, P; /*!< \brief Random values used in hash functions. */
-  bip_hashitem* table; /*! \brief Vector with key/value pairs. */
-  int ref_counter;  /*! \brief Counter of how many external references (structures sharing this hashtable) to avoid deletion */
-};
-
-/*! \brief key (bipartition) and value (frequency) pair for hash table of bipartitions */
-struct bip_hashitem_struct {
-  bipartition key; /*! \brief pointer to bipartition (must update ref_counter) */
-  int count;  /*! \brief frequency of bipartition (counter, but can be scaled to max count so far) */
+/* Counts keyed by the bits of a split. */
+struct bip_hashtable_struct
+{
+  struct crpx_hashtable_struct *table;
+  uint64_t maxfreq;
+  int ref_counter;
 };
 
 /*! \brief create a new bipartition (bitstring) capable of storing an arbitrary number of bits and initialize it to zero
@@ -146,7 +124,7 @@ bip_hashtable new_bip_hashtable (int size);
 void  del_bip_hashtable (bip_hashtable ht);
 /*! \brief Insert key (bipartition) into bipartition hashtable, adding one to its count (freq). */
 void bip_hashtable_insert (bip_hashtable ht, bipartition key);
-/*! \brief Return frequency of bipartition (count/maxfreq) or zero if not found. */
+/*! \brief Return frequency of bipartition (count/maxfreq) or -1 if not found. */
 double bip_hashtable_get_frequency (bip_hashtable ht, bipartition key);
 
 /*! \brief tripartition of a node (a vector with 3 bipartitions, that should not be 'flipped' to smaller set, however) */

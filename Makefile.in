@@ -160,7 +160,7 @@ CTAGS = ctags
 CSCOPE = cscope
 DIST_SUBDIRS = $(SUBDIRS)
 am__DIST_COMMON = $(srcdir)/Makefile.in AUTHORS COPYING ChangeLog \
-	INSTALL NEWS README ar-lib compile config.guess config.sub \
+	INSTALL NEWS README.md ar-lib compile config.guess config.sub \
 	depcomp install-sh ltmain.sh missing
 DISTFILES = $(DIST_COMMON) $(DIST_SOURCES) $(TEXINFOS) $(EXTRA_DIST)
 distdir = $(PACKAGE)-$(VERSION)
@@ -326,7 +326,7 @@ target_alias = @target_alias@
 top_build_prefix = @top_build_prefix@
 top_builddir = @top_builddir@
 top_srcdir = @top_srcdir@
-EXTRA_DIST = doc
+EXTRA_DIST = LICENSE LICENSES
 ACLOCAL_AMFLAGS = -I m4
 SUBDIRS = lib src
 all: all-recursive

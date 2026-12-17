@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 """Check branch-length sensitivity when topology and species are held fixed."""
 
 import argparse

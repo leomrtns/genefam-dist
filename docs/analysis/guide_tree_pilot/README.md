@@ -1,3 +1,8 @@
+<!--
+Copyright (C) 2026 Leonardo de Oliveira Martins
+SPDX-License-Identifier: MIT
+-->
+
 # OMA guide-tree topology pilot
 
 This pilot compares each held-out OMA HOG with two equal-size reference panels.

@@ -1,24 +1,13 @@
-/* 
- * This file is part of guenomu, a hierarchical Bayesian procedure to estimate the distribution of species trees based
- * on multi-gene families data.
- * Copyright (C) 2009  Leonardo de Oliveira Martins [ leomrtns at gmail.com;  http://www.leomartins.org ]
- *
- * Guenomu is free software; you can redistribute it and/or modify it under the terms of the GNU General Public 
- * License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later
- * version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied 
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more 
- * details (file "COPYING" or http://www.gnu.org/copyleft/gpl.html).
- */
+/* Copyright (C) 2009-2026 Leonardo de Oliveira Martins
+ * SPDX-License-Identifier: MIT */
 
 #include "bipartition.h"
+#include <curupixa/hashtable.h>
+#include <curupixa/global/hash_functions_generators.h>
+#undef bool
 
 int BitStringSize = 8 * sizeof (uint64_t);
 
-/* Aux functios for hashtable of bipartitions */
-inline uint32_t bhash1 (bip_hashtable ht);
-inline uint32_t bhash2 (bip_hashtable ht);
 
 bipartition
 new_bipartition (int size)
@@ -382,117 +371,72 @@ bipartition_resize_vector (bipartition *bvec, int n_b)
   for (k = 0; k < n_b; k++) { bvec[k]->bs[i] &= bvec[0]->n->mask; bipartition_count_n_ones (bvec[k]); }
 }
 
-/* * Functions to work with hashtable of bipartitions * */
-
-uint32_t 
-bipartition_hash (bipartition bip) 
-{ // assumes bipartition is flipped to smaller set
-  int i; 
-  uint32_t h = biomcmc_hashint_9 ((uint32_t) bip->n_ones); // inspired by FNV hash
-  for (i=0; i < bip->n->ints; i++) h = biomcmc_hashint_5 (h) ^ biomcmc_hashint_64to32 ( bip->bs[i]);
-  return h;
+uint32_t
+bipartition_hash (bipartition split)
+{
+  size_t last = (size_t) split->n->ints - 1;
+  uint32_t prefix = crpx_hash_jenkins (split->bs, last * sizeof (*split->bs));
+  return crpx_hashint_murmurmix (prefix ^ crpx_hash_64_to_32 (split->bs[last] & split->n->mask));
 }
 
-bip_hashtable 
+bip_hashtable
 new_bip_hashtable (int size)
 {
-  int i; 
-  double x;
-  bip_hashtable ht;
-  
-  ht = (bip_hashtable) biomcmc_malloc (sizeof (struct bip_hashtable_struct));
-
-  /* Setting hashtable to be size of power of 2. This is required so that proper open addressing can occur, i.e. 
-   * eventually every entry in the table is considered.  */
-  x = ceil (log (size) / log (2));
-  size = pow (2, x+1);
-  ht->size = size;
-  
-  /* allocate memory for table */
-  ht->table = (bip_hashitem*) biomcmc_malloc(ht->size * sizeof (bip_hashitem)); 
-  /* initialize to NULLS */
-  for(i = 0; i < ht->size; i++) ht->table[i] = NULL; 
-  ht->P = 2147483647; /* initialize P (large prime)*/
-  ht->probelength = 0;
-  ht->maxfreq = 1; // will store count of most frequent bipartition, to normalize frequency 
-  
-  /*initialize hash1 and hash2 variables*/
-  srand (time(0)); /* the GSL library would be overkill... */
-  ht->a1 = rand() * (ht->P - 1) + 1;
-  ht->a2 = rand() * (ht->P - 1) + 1;
-  ht->b1 = rand() * ht->P;
-  ht->b2 = rand() * ht->P;
-
-  ht->ref_counter = 1; /* at least one place (the calling structure/function) is using this hashtable */
-
-  return ht;
+  bip_hashtable counts = biomcmc_malloc (sizeof (*counts));
+  crpx_status status = crpx_hashtable_new (size > 0 ? (size_t) size : 0, 0, &counts->table);
+  if (status != CRPX_OK)
+    biomcmc_error ("Cannot allocate split count index: %s", crpx_status_string (status));
+  counts->maxfreq = 1;
+  counts->ref_counter = 1;
+  return counts;
 }
 
-void 
-del_bip_hashtable (bip_hashtable ht)
+void
+del_bip_hashtable (bip_hashtable counts)
 {
-  if (ht) {
-    int i;
-    if (--ht->ref_counter) return; /* some other place is using this hashtable, we cannot delete it yet */
-    for(i=ht->size-1; i>=0; i--) if (ht->table[i]) { 
-      if(ht->table[i]->key) del_bipartition (ht->table[i]->key); 
-      free (ht->table[i]); 
-    }
-    if (ht->table) free (ht->table);
-    free (ht);
-  }
+  if (!counts || --counts->ref_counter) return;
+  crpx_hashtable_free (counts->table);
+  free (counts);
 }
 
-uint32_t bhash1 (bip_hashtable ht) { return ((((ht->a1 * ht->h) + ht->b1) % ht->P) % ht->size) ; }
-
-uint32_t bhash2 (bip_hashtable ht) { return ((((ht->a2 * ht->h + ht->b2) % ht->P) % (ht->size - 3)) | 1); }
-
-void 
-bip_hashtable_insert (bip_hashtable ht, bipartition key) 
+static uint64_t
+split_count (bip_hashtable counts, bipartition split, bool increment)
 {
-  uint32_t i;
-  int h1, h2;
-  
-  ht->h = bipartition_hash (key) % ht->P; /*P_ is a large prime*/
-  h1 = bhash1 (ht);
-  h2 = bhash2 (ht);
-
-  ht->probelength = 0;
-  
-  for (i = h1; ht->table[i]; i = (i + h2) % ht->size) {
-    ht->probelength++;
-    if (bipartition_is_equal (ht->table[i]->key, key)) {  // already observed
-      if (ht->maxfreq < ++ht->table[i]->count) ht->maxfreq = ht->table[i]->count; // notice the "count++" 
-      return; 
-    }
+  const uint64_t *words = split->bs;
+  size_t last = (size_t) split->n->ints - 1;
+  size_t length = (last + 1) * sizeof (*words);
+  uint64_t *clean = NULL;
+  if (words[last] & ~split->n->mask) {
+    clean = biomcmc_malloc (length);
+    memcpy (clean, words, length);
+    clean[last] &= split->n->mask;
+    words = clean;
   }
-  /* alloc space for new key */
-  ht->table[i] = biomcmc_malloc (sizeof (struct hashtable_item_struct));
-  ht->table[i]->key = new_bipartition_copy_from (key); 
-  ht->table[i]->count = 1;
-  return;
+  uint64_t count = 0;
+  crpx_status status = crpx_hashtable_get (counts->table, words, length, &count);
+  if (increment && (status == CRPX_OK || status == CRPX_ERROR_NOT_FOUND)) {
+    if (count == UINT64_MAX) biomcmc_error ("Split count overflow");
+    status = crpx_hashtable_put (counts->table, words, length, ++count, NULL);
+    if (status == CRPX_OK && counts->maxfreq < count) counts->maxfreq = count;
+  }
+  free (clean);
+  if (status != CRPX_OK && status != CRPX_ERROR_NOT_FOUND)
+    biomcmc_error ("Cannot index tree split: %s", crpx_status_string (status));
+  return count;
+}
+
+void
+bip_hashtable_insert (bip_hashtable counts, bipartition split)
+{
+  split_count (counts, split, true);
 }
 
 double
-bip_hashtable_get_frequency (bip_hashtable ht, bipartition key) 
+bip_hashtable_get_frequency (bip_hashtable counts, bipartition split)
 {
-  uint32_t i;
-  int h1, h2;
-  
-  ht->h = bipartition_hash (key) % ht->P; /*P_ is a large prime*/
-  h1 = bhash1 (ht);
-  h2 = bhash2 (ht);
-  
-  ht->probelength = 0;
-
-  for (i = h1; ht->table[i]; i = (i + h2) % ht->size) {
-    ht->probelength++;
-    if (!(ht->table[i])) return 0.;
-    else if ( (ht->table[i]) && (bipartition_is_equal (ht->table[i]->key, key)) ) return (double)(ht->table[i]->count)/(double)(ht->maxfreq);
-  }
-  return -1.;
+  uint64_t count = split_count (counts, split, false);
+  return count ? (double) count / (double) counts->maxfreq : -1.;
 }
-
 
 /* Functions that work with tripartitions (associated to nodes instead of edges) */
 

@@ -1,3 +1,6 @@
+/* Copyright (C) 2016-2026 Leonardo de Oliveira Martins
+ * SPDX-License-Identifier: MIT */
+
 #include <genefam_dist.h>  // timestamp 2016.09.27 
 
 /* very few checks, since it's just for debugging module functions */

@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright (C) 2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 """Download level-specific OMA HOGs as gene-family FASTA files.
 
 The fundamental unit is an ancestral gene: a HOG induced at ``--level``.

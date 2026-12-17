@@ -1,16 +1,5 @@
-/* 
- * This file is part of guenomu, a hierarchical Bayesian procedure to estimate the distribution of species trees based
- * on multi-gene families data.
- * Copyright (C) 2009  Leonardo de Oliveira Martins [ leomrtns at gmail.com;  http://www.leomartins.org ]
- *
- * Guenomu is free software; you can redistribute it and/or modify it under the terms of the GNU General Public 
- * License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later
- * version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied 
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more 
- * details (file "COPYING" or http://www.gnu.org/copyleft/gpl.html).
- */
+/* Copyright (C) 2009-2026 Leonardo de Oliveira Martins
+ * SPDX-License-Identifier: MIT */
 
 #include "topology_splitset.h"
 #include "topology_mrca.h"
@@ -631,6 +620,12 @@ split_disagreement_assign_match (splitset split)
   for (g = 0; g < split->n_g; g++) for (s = 0; s < split->n_s; s++)  
     hungarian_update_cost (split->h, g, s, split->disagree[g * split->n_s + s]->n_ones);
   hungarian_solve (split->h, max_n);
+  if (split->h->final_cost < 0) {
+    /* The full set of disagreements remains available to choose a prune. */
+    if (split->match) split->hdist_reduced = -1;
+    split->match = false;
+    return;
+  }
   /* now split->h->col_mate will have the pairs */
   /* if we do the matching below it becomes much faster, but we may miss the best prune subtrees in a few cases (do not compromise the algo) */
   split->n_disagree = 0;

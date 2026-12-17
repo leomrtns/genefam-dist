@@ -1,16 +1,5 @@
-/* 
- * This file is part of guenomu, a hierarchical Bayesian procedure to estimate the distribution of species trees based
- * on multi-gene families data.
- * Copyright (C) 2009  Leonardo de Oliveira Martins [ leomrtns at gmail.com;  http://www.leomartins.org ]
- *
- * Guenomu is free software; you can redistribute it and/or modify it under the terms of the GNU General Public 
- * License as published by the Free Software Foundation; either version 2 of the License, or (at your option) any later
- * version.
- *
- * This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied 
- * warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License for more 
- * details (file "COPYING" or http://www.gnu.org/copyleft/gpl.html).
- */
+/* Copyright (C) 2009-2026 Leonardo de Oliveira Martins
+ * SPDX-License-Identifier: MIT */
 
 /*! \file lowlevel.h 
  *  \brief Lowest level header file. Header file for lowlevel.c
@@ -128,14 +117,9 @@ int compare_double_increasing (const void *a, const void *b);
 /*! \brief Comparison between two double floats used by qsort() in decrescent order */
 int compare_double_decreasing (const void *a, const void *b);
 
-/*! \brief read file line-by-line (like homonymous function from GNU C library)
- *
- * This implementation is originally from the CvsGui project (http://www.wincvs.org/). The explanation from the 
- * original file adapted to our system  follows:
- * \verbatim 
-   Read up to (and including) a newline ("\n") from STREAM into *LINEPTR and null-terminate it. *LINEPTR is a pointer 
-   returned from malloc (or NULL), pointing to *N characters of space.  It is realloc'd as necessary.  Return the 
-   number of characters read (not including the null terminator), or -1 on error or EOF. \endverbatim */
+/*! \brief Read a line into a caller-owned buffer, growing it as needed.
+ * Returns the byte count excluding the terminating NUL, or -1 on error or
+ * end of file. A carriage-return delimiter is returned as a newline. */
 int biomcmc_getline (char **lineptr, size_t *n, FILE *stream);
 
 

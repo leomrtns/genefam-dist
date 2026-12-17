@@ -1,3 +1,8 @@
+<!--
+Copyright (C) 2026 Leonardo de Oliveira Martins
+SPDX-License-Identifier: MIT
+-->
+
 # Genefam-dist documentation
 
 Genefam-dist describes each gene family by a **tree signature**, an ordered vector of scores against a shared panel of reference species trees. Fit or select the panel once, then use the same reference order for every gene family. The `treesignal` Python package can keep that panel in memory and save scores for many families to a table.

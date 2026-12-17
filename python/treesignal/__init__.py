@@ -1,3 +1,6 @@
+# Copyright (C) 2016-2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 """Native and legacy interfaces for tree-signal calculations.
 
 The native API has no DendroPy or NumPy dependency. Legacy high-level objects

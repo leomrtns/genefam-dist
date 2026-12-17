@@ -1,3 +1,8 @@
+<!--
+Copyright (C) 2026 Leonardo de Oliveira Martins
+SPDX-License-Identifier: MIT
+-->
+
 # Synthetic tree-spectrum pilot
 
 This archive preserves the 60-family coalescent experiment, a fixed-topology branch-length control, and two smaller checks using SimPhy and `gf_find_best_trees`. These experiments ran on Linux with Python 3.12.14 and genefam-dist commit `fb07e72c397f313ef1ddbf93375fe211b539da94`, which predates the Curupixá migration. The inputs, scores, and original figures are included. [Historical genefam-dist revision](https://github.com/leomrtns/genefam-dist/tree/fb07e72c397f313ef1ddbf93375fe211b539da94)

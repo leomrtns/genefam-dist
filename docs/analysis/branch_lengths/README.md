@@ -1,3 +1,8 @@
+<!--
+Copyright (C) 2026 Leonardo de Oliveira Martins
+SPDX-License-Identifier: MIT
+-->
+
 # Lactobacillales branch-length pilot
 
 This study tests the length-aware API on gene trees inferred from real amino-acid alignments. The data are OMA HOGs aligned with FoldMason. IQ-TREE uses the amino-acid MSA to infer gene trees and estimate branch lengths by likelihood under LG+G4. We used its `-fast` option for a limited topology search suitable for a pilot.

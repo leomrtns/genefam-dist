@@ -1,4 +1,8 @@
+# Copyright (C) 2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 include AUTHORS COPYING LICENSE README.md CMakeLists.txt
+include LICENSES/README.md
 recursive-include cmake *.cmake
 recursive-include lib *.c *.h
 include python/treesignal/_treesignalc.c

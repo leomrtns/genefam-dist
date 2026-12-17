@@ -1,3 +1,6 @@
+# Copyright (C) 2016-2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 from . import _treesignalc
 
 import dendropy

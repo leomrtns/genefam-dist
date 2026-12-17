@@ -1,3 +1,6 @@
+# Copyright (C) 2016-2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 AM_CPPFLAGS = $(GTKDEPS_CFLAGS) -I$(srcdir)/../lib @OPENMP_CPPFLAGS@
 AM_CFLAGS = @AM_CFLAGS@  @OPENMP_CFLAGS@
 LDADD = $(GTKDEPS_LIBS) ../lib/libgenefamdist.la $(AM_LDFLAGS)

@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 """Compare direct and reference-spectrum topology distances after known taxon loss."""
 
 import argparse

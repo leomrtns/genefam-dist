@@ -1,3 +1,6 @@
+/* Copyright (C) 2017-2026 Leonardo de Oliveira Martins
+ * SPDX-License-Identifier: MIT */
+
 #include <genefam_dist.h>  // timestamp 2017.02.07 
 
 int

@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 """One workflow for comparing gene-family files with reusable reference trees.
 
 The native objects own their tree pointers; Newick is only used at input/output
@@ -6,6 +9,7 @@ boundaries. This module needs neither NumPy nor DendroPy.
 
 import csv
 import glob
+from itertools import combinations
 import math
 import os
 from pathlib import Path
@@ -131,29 +135,33 @@ class TreeAnalysis:
         if not gene.has_branch_lengths or not self.references.has_branch_lengths:
             raise ValueError("patristic distances require complete nonnegative branch lengths "
                              "on the gene and reference trees")
-        groups = {}
+        gene_tips_by_species = {}
         for index, label in enumerate(gene.taxa):
             species = label if gene_to_species is None else gene_to_species[label]
-            groups.setdefault(species, []).append(index)
+            gene_tips_by_species.setdefault(species, []).append(index)
         reference_ids = {label: index for index, label in enumerate(self.references.taxa)}
-        common = sorted(set(groups).intersection(reference_ids))
-        if len(common) < 2:
+        shared_species = sorted(gene_tips_by_species.keys() & reference_ids.keys())
+        if len(shared_species) < 2:
             raise ValueError("patristic distances require at least two shared species")
-        pairs = [(a, b) for index, a in enumerate(common) for b in common[index + 1:]]
+        species_pairs = list(combinations(shared_species, 2))
         options = _context_options(context)
         gene_matrix = gene.patristic_matrix(**options)
-        projected = []
-        for a, b in pairs:
-            copies = [gene_matrix[i][j] for i in groups[a] for j in groups[b]]
-            projected.append(min(copies) if aggregation == "min"
-                             else math.fsum(value / len(copies) for value in copies))
+        gene_paths = []
+        for first_species, second_species in species_pairs:
+            copy_paths = [gene_matrix[i][j] for i in gene_tips_by_species[first_species]
+                          for j in gene_tips_by_species[second_species]]
+            if aggregation == "min":
+                gene_paths.append(min(copy_paths))
+            else:
+                gene_paths.append(math.fsum(length / len(copy_paths) for length in copy_paths))
+
         distances = []
         for index in range(self.references.ndistinct):
             matrix = self.references.patristic_matrix(index, **options)
-            reference = [matrix[reference_ids[a]][reference_ids[b]] for a, b in pairs]
-            if not all(math.isfinite(value) for value in (*projected, *reference)):
+            reference_paths = [matrix[reference_ids[a]][reference_ids[b]] for a, b in species_pairs]
+            if not all(math.isfinite(length) for length in (*gene_paths, *reference_paths)):
                 raise ValueError("patristic path distances exceed the finite numeric range")
-            distances.append(_rms_difference(projected, reference, normalize))
+            distances.append(_rms_difference(gene_paths, reference_paths, normalize))
         return tuple(distances)
 
 

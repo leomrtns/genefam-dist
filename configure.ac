@@ -1,3 +1,6 @@
+dnl Copyright (C) 2016-2026 Leonardo de Oliveira Martins
+dnl SPDX-License-Identifier: MIT
+
 dnl Autoconf init, autoheader output location, config and prefix directories
 AC_INIT([genefam-dist], [0.1], [leomrtns@gmail.com])
 

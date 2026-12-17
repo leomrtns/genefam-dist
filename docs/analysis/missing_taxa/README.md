@@ -1,3 +1,8 @@
+<!--
+Copyright (C) 2026 Leonardo de Oliveira Martins
+SPDX-License-Identifier: MIT
+-->
+
 # Missing taxa and shared tree references
 
 The synthetic experiment compares two ways of describing a pair of incomplete gene trees. Direct unrooted Robinson–Foulds (RF) compares the two trees on the taxa they share. A reference spectrum compares each tree to the same fuller panel. Every reference contains all 24 species, so each focal tree can use all of its own observed taxa. The resulting vectors share reference coordinates, even when the focal trees differ in species coverage.

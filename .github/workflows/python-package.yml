@@ -1,3 +1,6 @@
+# Copyright (C) 2026 Leonardo de Oliveira Martins
+# SPDX-License-Identifier: MIT
+
 name: Python package
 
 on:
@@ -63,9 +66,11 @@ jobs:
         run: |
           python -m pytest
           python - <<'PY'
+          from importlib.metadata import metadata
           from pathlib import Path
           import treesignal
 
+          assert metadata("treesignal")["License-Expression"] == "MIT"
           notices = Path(treesignal.__file__).parent / "licenses" / "curupixa"
           assert (notices / "LICENSE").is_file()
           PY
