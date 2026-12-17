@@ -22,4 +22,5 @@ otherincludedir = $(includedir)/genefam
 otherinclude_HEADERS = config.h $(common_headers)
 libgenefamdist_la_SOURCES = $(common_src) $(common_headers) $(noinst_HEADERS)
 libgenefamdist_la_LIBADD = $(CURUPIXA_LIBS)
+libgenefamdist_la_LDFLAGS = $(AM_LDFLAGS) -version-info 1:0:0
 

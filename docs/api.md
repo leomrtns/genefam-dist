@@ -222,8 +222,10 @@ topology and approximate SPR workspaces can still exit on out-of-memory errors.
 The standalone programs use Curupixá's random generator. Replaying runs from
 before this change requires the original software revision to recover the same
 random sequence. The low-level C adapters expose opaque random streams and
-discrete samplers. Code that accessed their old internal fields must use the
-published functions and recompile.
+discrete samplers, and the taxon and split maps now use Curupixá storage. Some
+legacy low-level hash and generator helpers have been removed. The shared C
+library uses ABI version 1. Rebuild native clients against the updated headers
+and use the published functions to work with these objects.
 
 ## Command line
 
